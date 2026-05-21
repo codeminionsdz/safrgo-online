@@ -15,8 +15,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
-import { Check, X, Eye, Clock, Package, MapPin, Loader2, BadgeCheck } from "@/components/icons"
-import { approveOffer, rejectOffer } from "@/lib/actions/admin"
+import { Check, X, Eye, Clock, Package, MapPin, Loader2, BadgeCheck, Trash2 } from "@/components/icons"
+import { approveOffer, deleteOffer, rejectOffer } from "@/lib/actions/admin"
 import { formatDistanceToNow } from "date-fns"
 import { ar } from "date-fns/locale"
 import type { Offer, Agency } from "@/lib/database.types"
@@ -42,6 +42,18 @@ export function AdminOffers({ pendingOffers, stats }: AdminOffersProps) {
     setSelectedOffer(offer)
     setAction(actionType)
     setShowDialog(true)
+  }
+
+  const handleDeleteOffer = async (offer: (typeof pendingOffers)[0]) => {
+    if (!confirm(`هل تريد حذف العرض "${offer.title}" نهائياً؟`)) return
+    setIsLoading(true)
+    const result = await deleteOffer(offer.id)
+    setIsLoading(false)
+    if (result.success) {
+      router.refresh()
+    } else {
+      alert(result.error || "فشل في حذف العرض")
+    }
   }
 
   const confirmAction = async () => {
@@ -173,6 +185,15 @@ export function AdminOffers({ pendingOffers, stats }: AdminOffersProps) {
                     >
                       <X className="w-4 h-4" />
                       رفض
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1 text-destructive hover:text-destructive bg-transparent"
+                      onClick={() => handleDeleteOffer(offer)}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      حذف
                     </Button>
                   </div>
                 </div>

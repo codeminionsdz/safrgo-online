@@ -35,12 +35,10 @@ export function BasicQRExample() {
 // ========================================
 export function QRCodeWithDownload() {
   const qrRef = useRef<HTMLDivElement>(null)
+  const qrUrl = "https://safrgo.com/agencies/awesome-travel"
 
   const handleDownload = () => {
-    const canvas = qrRef.current?.querySelector("canvas")
-    if (canvas) {
-      downloadQRCode(canvas, "agency-qr-code.png", 1024)
-    }
+    void downloadQRCode(qrUrl, "agency-qr-code.png", 1024)
   }
 
   return (
@@ -118,10 +116,7 @@ export function AgencyProfileQRSection({ agency }: { agency: AgencyData }) {
   const agencyUrl = `${window.location.origin}/agencies/${agency.slug}`
 
   const handleDownload = () => {
-    const canvas = qrRef.current?.querySelector("canvas")
-    if (canvas) {
-      downloadQRCode(canvas, `${agency.slug}-qr.png`, 1024)
-    }
+    void downloadQRCode(agencyUrl, `${agency.slug}-qr.png`, 1024)
   }
 
   const handleShare = async () => {
@@ -201,7 +196,7 @@ export function ShowcaseExample() {
 // EXAMPLE 7: Printable Version
 // ========================================
 export function PrintableExample({ agency }: { agency: AgencyData }) {
-  return <PrintableQRCode agency={agency} />
+  return <PrintableQRCode agency={agency as any} />
 }
 
 // ========================================

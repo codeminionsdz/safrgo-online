@@ -5,10 +5,10 @@ import { Search } from "lucide-react"
 import Image from "next/image"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import type { ConversationWithDetails } from "@/lib/actions/chat"
+import type { ConversationWithDetails } from "@/services/chat"
 
 interface ConversationListProps {
-  conversations: ConversationWithDetails[]
+  conversations: ConversationWithDetails[] | any[]
   selectedId: string | null
   onSelect: (id: string) => void
 }
@@ -21,8 +21,8 @@ export function ConversationList({ conversations, selectedId, onSelect }: Conver
   )
 
   return (
-    <div className="w-80 border-r border-border flex flex-col bg-card">
-      <div className="p-4 border-b border-border">
+    <div className="w-full lg:w-80 border-b border-border lg:border-b-0 lg:border-r flex flex-col bg-card">
+      <div className="p-4 border-b border-border lg:border-b">
         <h2 className="text-lg font-semibold mb-3">Messages</h2>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -37,8 +37,12 @@ export function ConversationList({ conversations, selectedId, onSelect }: Conver
 
       <div className="flex-1 overflow-y-auto">
         {filtered.map((conversation) => {
-          const lastMessage = conversation.messages?.[0]
-          const lastMessageTime = conversation.updated_at || conversation.created_at
+          const lastMessage = conversation.messages?.[0] || conversation.lastMessage
+          const lastMessageTime = conversation.updated_at || conversation.created_at || conversation.lastMessageAt
+          const participant = conversation.other_participant || {
+            name: conversation.participantName,
+            avatar: conversation.participantAvatar,
+          }
           
           return (
             <button
@@ -51,21 +55,21 @@ export function ConversationList({ conversations, selectedId, onSelect }: Conver
             >
               <div className="relative">
                 <Image
-                  src={conversation.other_participant?.avatar || "/placeholder.svg"}
-                  alt={conversation.other_participant?.name || "User"}
+                  src={participant?.avatar || "/placeholder.svg"}
+                  alt={participant?.name || "User"}
                   width={48}
                   height={48}
                   className="rounded-full object-cover"
                 />
-                {(conversation.unread_count ?? 0) > 0 && (
+                {(conversation.unread_count ?? conversation.unreadCount ?? 0) > 0 && (
                   <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center">
-                    {conversation.unread_count}
+                    {conversation.unread_count ?? conversation.unreadCount}
                   </span>
                 )}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium truncate">{conversation.other_participant?.name || "Unknown"}</span>
+                  <span className="font-medium truncate">{participant?.name || "Unknown"}</span>
                   <span className="text-xs text-muted-foreground flex-shrink-0">
                     {formatTime(lastMessageTime)}
                   </span>

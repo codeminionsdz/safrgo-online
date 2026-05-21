@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#e8faf2" />
+  <path d="M0 420c180-110 340-170 520-170 150 0 280 50 430 120 82 38 170 62 250 62 50 0 100-6 200-30v198H0z" fill="#71b588" />
+  <path d="M0 320c170-110 330-180 520-190 160-10 300 40 420 120 80 56 140 82 240 112v218H0z" fill="#c6e9db" />
+  <path d="M130 520c36-70 86-124 132-142 58-22 112-12 170 18 40-56 108-86 190-76 88 12 142 72 168 116 44 76 54 162 80 174H130z" fill="#ffffff" fill-opacity="0.75" />
+  <path d="M840 340c-20-40-56-72-98-82-60-14-128 12-168 60" stroke="#216543" stroke-width="24" fill="none" stroke-linecap="round" />
+  <circle cx="250" cy="190" r="80" fill="#fde4d4" />
+  <text x="60" y="550" font-family="Inter, sans-serif" font-size="54" fill="#155034" font-weight="700">Bejaia Adventures</text>
+</svg>

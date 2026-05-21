@@ -1,7 +1,7 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Eye, EyeOff, Loader2, AlertCircle, Check, User, Building2 } from "@/components/icons"
 import { cn } from "@/lib/utils"
-import { createClient } from "@/lib/supabase/client"
+import { signupWithEmail } from "@/lib/actions/auth"
 
 type AccountType = "traveler" | "agency"
 
@@ -19,6 +19,7 @@ export function SignupForm() {
   const [accountType, setAccountType] = useState<AccountType>("traveler")
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [isPending, startTransition] = useTransition()
   const [error, setError] = useState("")
   const [formData, setFormData] = useState({
     name: "",
@@ -29,8 +30,9 @@ export function SignupForm() {
   })
 
   const passwordRequirements = [
-    { label: "At least 8 characters", met: formData.password.length >= 8 },
+    { label: "At least 10 characters", met: formData.password.length >= 10 },
     { label: "One uppercase letter", met: /[A-Z]/.test(formData.password) },
+    { label: "One lowercase letter", met: /[a-z]/.test(formData.password) },
     { label: "One number", met: /[0-9]/.test(formData.password) },
   ]
 
@@ -57,36 +59,29 @@ export function SignupForm() {
 
     setIsLoading(true)
 
-    const supabase = createClient()
+    startTransition(async () => {
+      const payload = new FormData()
+      payload.set("name", formData.name.trim())
+      payload.set("email", formData.email.trim())
+      payload.set("password", formData.password)
+      payload.set("role", accountType)
+      payload.set("acceptTerms", "true")
 
-    const { data, error: authError } = await supabase.auth.signUp({
-      email: formData.email,
-      password: formData.password,
-      options: {
-        data: {
-          name: formData.name,
-          role: accountType,
-          agency_name: accountType === "agency" ? formData.agencyName : undefined,
-        },
-      },
-    })
+      if (accountType === "agency") {
+        payload.set("agencyName", formData.agencyName.trim())
+      }
 
-    if (authError) {
-      setError(authError.message)
+      const result = await signupWithEmail(payload)
       setIsLoading(false)
-      return
-    }
 
-    if (data.user) {
-      // انتظر قليلاً للسماح بتنفيذ الـ trigger
-      await new Promise(resolve => setTimeout(resolve, 1000))
+      if (!result.success) {
+        setError(result.error || "Unable to create account")
+        return
+      }
 
-      // Redirect to appropriate dashboard immediately
-      const redirectTo = accountType === "agency" ? "/agency" : "/traveler"
-      router.push(redirectTo)
-    }
-
-    setIsLoading(false)
+      router.push(result.redirectTo || (accountType === "agency" ? "/agency-setup" : "/traveler"))
+      router.refresh()
+    })
   }
 
   return (
@@ -96,7 +91,6 @@ export function SignupForm() {
         <p className="text-muted-foreground">Join SAFRGO and start your travel journey</p>
       </div>
 
-      {/* Account Type Selection */}
       <div className="grid grid-cols-2 gap-3 mb-6">
         <button
           type="button"
@@ -243,8 +237,8 @@ export function SignupForm() {
           </Label>
         </div>
 
-        <Button type="submit" className="w-full" disabled={isLoading}>
-          {isLoading ? (
+        <Button type="submit" className="w-full" disabled={isLoading || isPending}>
+          {isLoading || isPending ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               Creating account...
@@ -264,3 +258,4 @@ export function SignupForm() {
     </div>
   )
 }
+

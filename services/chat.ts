@@ -16,6 +16,7 @@ export interface ConversationWithDetails extends Conversation {
     title: string
     image: string
   }
+  currentUserId: string
   unreadCount: number
   lastMessage?: Message
 }
@@ -85,6 +86,7 @@ export const chatService = {
           participantAvatar,
           participantId,
           offer,
+          currentUserId: userIdentifier,
           unreadCount,
           lastMessage,
         }

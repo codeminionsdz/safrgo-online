@@ -76,6 +76,8 @@ import {
   Trophy,
   BookOpen,
   Camera,
+  Sparkles,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react"
 
@@ -157,6 +159,8 @@ export {
   Trophy,
   BookOpen,
   Camera,
+  Sparkles,
+  ShieldCheck,
 }
 
 export type { LucideIcon }

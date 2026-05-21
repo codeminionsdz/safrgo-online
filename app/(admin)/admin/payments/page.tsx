@@ -49,7 +49,7 @@ export default function AdminPaymentsPage() {
         .gte("reviewed_at", startOfMonth.toISOString())
 
       const revenueThisMonth =
-        approvedRequests?.reduce((sum, req) => {
+        approvedRequests?.reduce((sum: number, req: { plan: string }) => {
           return sum + (planPrices[req.plan as keyof typeof planPrices] || 0)
         }, 0) || 0
 

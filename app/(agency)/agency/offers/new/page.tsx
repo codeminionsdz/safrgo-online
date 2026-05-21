@@ -33,6 +33,14 @@ export default async function NewOfferPage() {
     redirect("/agency-setup")
   }
 
+  const { count: activeOfferCount } = await supabase
+    .from("offers")
+    .select("id", { count: "exact", head: true })
+    .eq("agency_id", agency.id)
+    .eq("active", true)
+
+  const currentOfferCount = activeOfferCount || 0
+
   if (agency.status === "inactive") {
     return (
       <div className="p-6 lg:p-8 max-w-2xl mx-auto">
@@ -109,7 +117,7 @@ export default async function NewOfferPage() {
     )
   }
 
-  if (agency.offer_count >= agency.offer_limit) {
+  if (currentOfferCount >= agency.offer_limit) {
     return (
       <div className="p-6 lg:p-8 max-w-2xl mx-auto">
         <Card className="border-amber-500/50 bg-amber-500/5">
@@ -139,7 +147,7 @@ export default async function NewOfferPage() {
         <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">إنشاء عرض جديد</h1>
         <p className="text-muted-foreground">أضف تفاصيل رحلتك الجديدة</p>
         <p className="text-sm text-muted-foreground mt-2">
-          العروض المتاحة: {agency.offer_count} / {agency.offer_limit}
+          العروض المتاحة: {currentOfferCount} / {agency.offer_limit}
         </p>
       </div>
       <OfferForm agencyId={agency.id} />

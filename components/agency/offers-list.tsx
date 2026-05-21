@@ -46,7 +46,7 @@ export function AgencyOffers({ offers, agency }: AgencyOffersProps) {
   }
 
   const maxOffers = agency.offer_limit || 0
-  const currentOffers = agency.offer_count || 0
+  const currentOffers = offers.length
   const canCreateMore = currentOffers < maxOffers && agency.subscription_status === "active"
 
   return (

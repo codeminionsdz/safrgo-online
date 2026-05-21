@@ -8,7 +8,6 @@ import {
   Eye,
   Heart,
   MessageCircle,
-  TrendingUp,
   Users,
   Package,
   ArrowRight,
@@ -19,6 +18,7 @@ import {
 import { formatDistanceToNow } from "date-fns"
 import { ar } from "date-fns/locale"
 import type { Agency, Offer, Message } from "@/lib/database.types"
+import { AgencyDashboardFab } from "@/components/agency/agency-dashboard-fab"
 
 interface AgencyDashboardProps {
   agency: Agency
@@ -81,142 +81,106 @@ export function AgencyDashboard({ agency, offers, stats, recentMessages }: Agenc
     agency.status === "active" && agency.subscription_status === "active" && safeStats.offersCount < safeStats.maxOffers
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">مرحباً بعودتك</h1>
-          <p className="text-muted-foreground">إليك ما يحدث في وكالتك</p>
-        </div>
-        {canCreateOffers ? (
-          <Link href="/agency/offers/new">
-            <Button className="gap-2">
-              <Plus className="w-4 h-4" />
-              إنشاء عرض
-            </Button>
-          </Link>
-        ) : (
-          <Button disabled className="gap-2">
-            <Plus className="w-4 h-4" />
-            إنشاء عرض
-          </Button>
-        )}
-      </div>
+    <div className="pb-24 lg:pb-12">
+      <div className="mx-auto max-w-6xl px-4 pb-4 sm:px-6 lg:px-8">
+        <section className="rounded-[2rem] border border-border/70 bg-gradient-to-br from-slate-50 via-white to-slate-100 p-4 shadow-[0_24px_80px_-52px_rgba(15,23,42,0.16)] sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">لوحة وكالة</p>
+              <h1 className="mt-2 text-2xl font-semibold text-foreground sm:text-3xl">مرحباً بك، {agency.name}</h1>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+                فرصة رائعة لإبراز عروضك بأناقة، وإدارة الأداء بسرعة وسلاسة.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+                {subscriptionStatusText}
+              </span>
+              <span className="rounded-full bg-secondary/70 px-3 py-1 text-xs font-medium text-secondary-foreground">
+                {subscriptionPlanName}
+              </span>
+            </div>
+          </div>
+        </section>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {statItems.map((stat, index) => (
-          <Card key={index} className="border-0">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <stat.icon className="w-6 h-6 text-primary" />
+        <section className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {statItems.map((stat, index) => (
+            <Card key={index} className="overflow-hidden border-0 bg-white/95 shadow-sm">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="rounded-3xl bg-primary/10 p-3 text-primary">
+                    <stat.icon className="h-5 w-5" />
+                  </div>
+                  <p className="text-[11px] uppercase tracking-[0.25em] text-muted-foreground">{stat.label}</p>
                 </div>
-              </div>
-              <p className="text-3xl font-bold text-foreground mb-1">{stat.value}</p>
-              <p className="text-sm text-muted-foreground">{stat.label}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                <p className="mt-4 text-2xl font-semibold text-foreground">{stat.value}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </section>
 
-      <div className="grid lg:grid-cols-3 gap-8">
-        {/* Main Content */}
-        <div className="lg:col-span-2 space-y-8">
-          {/* Top Performing Offers */}
-          <Card className="border-0">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-lg">أفضل العروض أداءً</CardTitle>
-              <Link href="/agency/offers">
-                <Button variant="ghost" size="sm" className="gap-1">
-                  عرض الكل <ArrowRight className="w-4 h-4" />
-                </Button>
+        <section className="mt-4 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+          <Card className="overflow-hidden border-0 bg-white/95 shadow-sm">
+            <CardHeader className="flex items-center justify-between gap-3 px-4 py-4">
+              <div>
+                <CardTitle className="text-base font-semibold">أفضل عروضك</CardTitle>
+                <p className="text-sm text-muted-foreground">أبرز العروض التي تجذب الزبائن الآن.</p>
+              </div>
+              <Link href="/agency/offers" className="text-sm font-medium text-primary transition hover:text-primary/80">
+                عرض الكل
               </Link>
             </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {offers.length > 0 ? (
-                  offers.map((offer, index) => (
-                    <div key={offer.id} className="flex items-center gap-4 p-4 rounded-xl bg-secondary/50">
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary">
-                        {index + 1}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-medium text-foreground truncate">{offer.title}</h4>
-                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <Eye className="w-3.5 h-3.5" />
-                            {(offer.view_count || 0).toLocaleString()}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                            {offer.rating || "N/A"}
-                          </span>
-                        </div>
+            <CardContent className="space-y-3 px-0 pb-4 pt-0">
+              {offers.length > 0 ? (
+                offers.map((offer, index) => (
+                  <div key={offer.id} className="flex items-center gap-4 rounded-3xl border border-border/70 bg-secondary/50 p-4">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-3xl bg-primary/10 text-primary text-sm font-semibold">
+                      {index + 1}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-foreground truncate">{offer.title}</p>
+                      <div className="mt-1 flex flex-wrap gap-3 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          <Eye className="h-3.5 w-3.5" />
+                          {(offer.view_count || 0).toLocaleString()}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                          {offer.rating || "N/A"}
+                        </span>
                       </div>
                     </div>
-                  ))
-                ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <Package className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                    <p>لا توجد عروض بعد</p>
-                    {canCreateOffers && (
-                      <Link href="/agency/offers/new">
-                        <Button variant="link" className="mt-2">
-                          أنشئ عرضك الأول
-                        </Button>
-                      </Link>
-                    )}
                   </div>
-                )}
-              </div>
+                ))
+              ) : (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Package className="mx-auto mb-4 h-12 w-12 opacity-50" />
+                  <p>لا توجد عروض بعد</p>
+                  {canCreateOffers && (
+                    <Link href="/agency/offers/new">
+                      <Button variant="link" className="mt-2">
+                        أنشئ عرضك الأول
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
 
-          {/* Quick Actions */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            {[
-              { icon: Package, label: "إدارة العروض", href: "/agency/offers" },
-              { icon: MessageCircle, label: "الرسائل", href: "/agency/messages" },
-              { icon: Users, label: "عرض الملف", href: "/agency/profile" },
-              { icon: DollarSign, label: "الاشتراك", href: "/agency/subscription" },
-            ].map((action, index) => (
-              <Link key={index} href={action.href}>
-                <Card className="border-0 hover:shadow-md transition-shadow cursor-pointer">
-                  <CardContent className="p-4 text-center">
-                    <div className="w-10 h-10 rounded-xl bg-secondary mx-auto mb-2 flex items-center justify-center">
-                      <action.icon className="w-5 h-5 text-muted-foreground" />
-                    </div>
-                    <p className="text-sm font-medium">{action.label}</p>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* Sidebar */}
-        <div className="space-y-6">
-          {/* Subscription Status */}
-          <Card className="border-0 bg-primary/5">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
-                  <Star className="w-5 h-5 text-primary-foreground" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-foreground">{subscriptionPlanName}</h3>
-                  <p className="text-sm text-muted-foreground">{subscriptionStatusText}</p>
-                </div>
-              </div>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">العروض المستخدمة</span>
-                  <span className="font-medium">
+          <div className="space-y-4">
+            <Card className="overflow-hidden border-0 bg-white/95 shadow-sm">
+              <CardHeader className="px-4 py-4">
+                <CardTitle className="text-base font-semibold">حالة الاشتراك</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 px-4 pb-4 pt-0">
+                <div className="rounded-3xl bg-secondary/50 p-4 text-sm text-muted-foreground">
+                  <p>العروض المستخدمة</p>
+                  <p className="mt-1 text-base font-semibold text-foreground">
                     {safeStats.offersCount} / {safeStats.maxOffers}
-                  </span>
+                  </p>
                 </div>
-                <div className="w-full h-2 rounded-full bg-secondary">
+                <div className="h-2 overflow-hidden rounded-full bg-secondary">
                   <div
                     className="h-full rounded-full bg-primary"
                     style={{
@@ -224,34 +188,30 @@ export function AgencyDashboard({ agency, offers, stats, recentMessages }: Agenc
                     }}
                   />
                 </div>
-              </div>
-              <Link href="/agency/subscription">
-                <Button variant="outline" size="sm" className="w-full mt-4 bg-transparent">
-                  إدارة الخطة
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
+                <Link href="/agency/subscription">
+                  <Button variant="outline" size="sm" className="w-full bg-transparent">
+                    إدارة الخطة
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
 
-          {/* Recent Activity */}
-          <Card className="border-0">
-            <CardHeader>
-              <CardTitle className="text-lg">آخر الرسائل</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
+            <Card className="overflow-hidden border-0 bg-white/95 shadow-sm">
+              <CardHeader className="px-4 py-4">
+                <CardTitle className="text-base font-semibold">آخر الرسائل</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 px-4 pb-4 pt-0">
                 {recentMessages.length > 0 ? (
                   recentMessages.map((message) => (
-                    <div key={message.id} className="flex gap-3">
-                      <Avatar className="w-8 h-8">
+                    <div key={message.id} className="flex gap-3 rounded-3xl border border-border/70 bg-secondary/40 p-4">
+                      <Avatar className="h-10 w-10">
                         <AvatarImage src={message.sender?.avatar_url || ""} />
                         <AvatarFallback>{message.sender?.full_name?.charAt(0) || "U"}</AvatarFallback>
                       </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-foreground truncate">
-                          {message.sender?.full_name}: {message.content}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-foreground truncate">{message.sender?.full_name}</p>
+                        <p className="mt-1 text-sm text-muted-foreground truncate">{message.content}</p>
+                        <p className="mt-2 text-xs text-muted-foreground">
                           {formatDistanceToNow(new Date(message.created_at), { addSuffix: true, locale: ar })}
                         </p>
                       </div>
@@ -260,11 +220,33 @@ export function AgencyDashboard({ agency, offers, stats, recentMessages }: Agenc
                 ) : (
                   <p className="text-sm text-muted-foreground text-center py-4">لا توجد رسائل جديدة</p>
                 )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+
+        <section className="mt-4 grid grid-cols-2 gap-3">
+          {[
+            { icon: Package, label: "إدارة العروض", href: "/agency/offers" },
+            { icon: MessageCircle, label: "الرسائل", href: "/agency/messages" },
+            { icon: Users, label: "الملف", href: "/agency/profile" },
+            { icon: DollarSign, label: "الاشتراك", href: "/agency/subscription" },
+          ].map((action, index) => (
+            <Link key={index} href={action.href}>
+              <Card className="overflow-hidden border-0 bg-white/95 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                <CardContent className="p-4 text-center">
+                  <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-secondary/60 text-muted-foreground">
+                    <action.icon className="h-5 w-5" />
+                  </div>
+                  <p className="text-sm font-medium text-foreground">{action.label}</p>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </section>
       </div>
+
+      <AgencyDashboardFab disabled={!canCreateOffers} />
     </div>
   )
 }

@@ -306,6 +306,94 @@ export async function suspendAgency(agencyId: string) {
   return { success: true }
 }
 
+export async function deleteAgency(agencyId: string) {
+  const supabase = await createClient()
+
+  const { error } = await supabase.from("agencies").delete().eq("id", agencyId)
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  revalidatePath("/admin/agencies")
+  return { success: true }
+}
+
+export async function deleteUser(userId: string) {
+  const supabase = await createClient()
+
+  const { data: agencies, error: agenciesError } = await supabase
+    .from("agencies")
+    .select("id")
+    .eq("owner_id", userId)
+
+  if (agenciesError) {
+    return { error: agenciesError.message }
+  }
+
+  const agencyIds = agencies?.map((agency) => agency.id) || []
+
+  if (agencyIds.length > 0) {
+    const { error: deleteVerificationError } = await supabase
+      .from("verification_requests")
+      .delete()
+      .in("agency_id", agencyIds)
+
+    if (deleteVerificationError) {
+      return { error: deleteVerificationError.message }
+    }
+
+    const { error: deleteSubscriptionError } = await supabase
+      .from("subscription_requests")
+      .delete()
+      .in("agency_id", agencyIds)
+
+    if (deleteSubscriptionError) {
+      return { error: deleteSubscriptionError.message }
+    }
+
+    const { error: deleteOffersError } = await supabase
+      .from("offers")
+      .delete()
+      .in("agency_id", agencyIds)
+
+    if (deleteOffersError) {
+      return { error: deleteOffersError.message }
+    }
+
+    const { error: deleteAgenciesError } = await supabase
+      .from("agencies")
+      .delete()
+      .in("id", agencyIds)
+
+    if (deleteAgenciesError) {
+      return { error: deleteAgenciesError.message }
+    }
+  }
+
+  const { error: deleteProfileError } = await supabase.from("profiles").delete().eq("id", userId)
+
+  if (deleteProfileError) {
+    return { error: deleteProfileError.message }
+  }
+
+  revalidatePath("/admin/users")
+  return { success: true }
+}
+
+export async function deleteOffer(offerId: string) {
+  const supabase = await createClient()
+
+  const { error } = await supabase.from("offers").delete().eq("id", offerId)
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  revalidatePath("/admin/offers")
+  return { success: true }
+}
+
 export async function approveOffer(offerId: string) {
   const supabase = await createClient()
 

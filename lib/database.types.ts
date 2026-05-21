@@ -42,21 +42,32 @@ export interface Database {
           name: string
           slug: string
           logo: string | null
+          logo_key: string | null
+          logo_bucket: string | null
+          logo_metadata: Json | null
           cover_image: string | null
+          cover_image_key: string | null
+          cover_image_bucket: string | null
+          cover_image_metadata: Json | null
+          verification_documents: string[] | null
           description: string | null
           location: string | null
           latitude: number | null
           longitude: number | null
+          phone: string | null
+          email: string | null
+          website: string | null
           rating: number
           review_count: number
           verified: boolean
+          verification_status: string | null
           specialties: string[]
           follower_count: number
           offer_count: number
           response_time: string
           joined_date: string
           status: "pending" | "active" | "suspended"
-          subscription_plan: "starter" | "pro" | "business" | null
+          subscription_plan: "starter" | "premium" | "enterprise" | null
           subscription_status: "none" | "pending" | "active" | "expired" | "rejected"
           subscription_expires_at: string | null
           subscription_receipt_url: string | null
@@ -66,6 +77,8 @@ export interface Database {
           subscription_currency: string
           subscription_period: string
           offer_limit: number
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at: string
           updated_at: string
         }
@@ -75,21 +88,32 @@ export interface Database {
           name: string
           slug: string
           logo?: string | null
+          logo_key?: string | null
+          logo_bucket?: string | null
+          logo_metadata?: Json | null
           cover_image?: string | null
+          cover_image_key?: string | null
+          cover_image_bucket?: string | null
+          cover_image_metadata?: Json | null
+          verification_documents?: string[] | null
           description?: string | null
           location?: string | null
           latitude?: number | null
           longitude?: number | null
+          phone?: string | null
+          email?: string | null
+          website?: string | null
           rating?: number
           review_count?: number
           verified?: boolean
+          verification_status?: string | null
           specialties?: string[]
           follower_count?: number
           offer_count?: number
           response_time?: string
           joined_date?: string
           status?: "pending" | "active" | "suspended"
-          subscription_plan?: "starter" | "pro" | "business" | null
+          subscription_plan?: "starter" | "premium" | "enterprise" | null
           subscription_status?: "none" | "pending" | "active" | "expired" | "rejected"
           subscription_expires_at?: string | null
           subscription_receipt_url?: string | null
@@ -99,6 +123,8 @@ export interface Database {
           subscription_currency?: string
           subscription_period?: string
           offer_limit?: number
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -108,21 +134,32 @@ export interface Database {
           name?: string
           slug?: string
           logo?: string | null
+          logo_key?: string | null
+          logo_bucket?: string | null
+          logo_metadata?: Json | null
           cover_image?: string | null
+          cover_image_key?: string | null
+          cover_image_bucket?: string | null
+          cover_image_metadata?: Json | null
+          verification_documents?: string[] | null
           description?: string | null
           location?: string | null
           latitude?: number | null
           longitude?: number | null
+          phone?: string | null
+          email?: string | null
+          website?: string | null
           rating?: number
           review_count?: number
           verified?: boolean
+          verification_status?: string | null
           specialties?: string[]
           follower_count?: number
           offer_count?: number
           response_time?: string
           joined_date?: string
           status?: "pending" | "active" | "suspended"
-          subscription_plan?: "starter" | "pro" | "business" | null
+          subscription_plan?: "starter" | "premium" | "enterprise" | null
           subscription_status?: "none" | "pending" | "active" | "expired" | "rejected"
           subscription_expires_at?: string | null
           subscription_receipt_url?: string | null
@@ -132,6 +169,8 @@ export interface Database {
           subscription_currency?: string
           subscription_period?: string
           offer_limit?: number
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -199,6 +238,9 @@ export interface Database {
           country: string
           image: string | null
           images: string[]
+          image_key: string | null
+          image_bucket: string | null
+          image_metadata: Json | null
           price: number
           original_price: number | null
           currency: string
@@ -221,6 +263,8 @@ export interface Database {
           accommodation_details: string | null
           transport_details: string | null
           religious_program: string[] | null
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at: string
           updated_at: string
         }
@@ -233,6 +277,9 @@ export interface Database {
           country: string
           image?: string | null
           images?: string[]
+          image_key?: string | null
+          image_bucket?: string | null
+          image_metadata?: Json | null
           price: number
           original_price?: number | null
           currency?: string
@@ -255,6 +302,8 @@ export interface Database {
           accommodation_details?: string | null
           transport_details?: string | null
           religious_program?: string[] | null
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -267,6 +316,9 @@ export interface Database {
           country?: string
           image?: string | null
           images?: string[]
+          image_key?: string | null
+          image_bucket?: string | null
+          image_metadata?: Json | null
           price?: number
           original_price?: number | null
           currency?: string
@@ -289,6 +341,8 @@ export interface Database {
           accommodation_details?: string | null
           transport_details?: string | null
           religious_program?: string[] | null
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -337,18 +391,24 @@ export interface Database {
         Row: {
           id: string
           offer_id: string | null
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at: string
           updated_at: string
         }
         Insert: {
           id?: string
           offer_id?: string | null
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at?: string
           updated_at?: string
         }
         Update: {
           id?: string
           offer_id?: string | null
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -383,6 +443,8 @@ export interface Database {
           sender_id: string
           content: string
           message_type: "text" | "image"
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at: string
         }
         Insert: {
@@ -391,6 +453,8 @@ export interface Database {
           sender_id: string
           content: string
           message_type?: "text" | "image"
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at?: string
         }
         Update: {
@@ -399,6 +463,8 @@ export interface Database {
           sender_id?: string
           content?: string
           message_type?: "text" | "image"
+          is_seeded?: boolean
+          data_origin?: string | null
           created_at?: string
         }
       }
@@ -438,7 +504,7 @@ export interface Database {
         Row: {
           id: string
           agency_id: string
-          plan: "starter" | "pro" | "business"
+          plan: "starter" | "premium" | "enterprise"
           receipt_url: string
           status: "pending" | "approved" | "rejected"
           submitted_at: string
@@ -449,7 +515,7 @@ export interface Database {
         Insert: {
           id?: string
           agency_id: string
-          plan: "starter" | "pro" | "business"
+          plan: "starter" | "premium" | "enterprise"
           receipt_url: string
           status?: "pending" | "approved" | "rejected"
           submitted_at?: string
@@ -460,66 +526,13 @@ export interface Database {
         Update: {
           id?: string
           agency_id?: string
-          plan?: "starter" | "pro" | "business"
+          plan?: "starter" | "premium" | "enterprise"
           receipt_url?: string
           status?: "pending" | "approved" | "rejected"
           submitted_at?: string
           reviewed_at?: string | null
           reviewed_by?: string | null
           notes?: string | null
-        }
-      }
-      subscription_history: {
-        Row: {
-          id: string
-          agency_id: string
-          plan: string
-          amount: number
-          currency: string
-          period: string
-          status: string
-          receipt_url: string | null
-          submitted_at: string | null
-          reviewed_at: string | null
-          reviewed_by: string | null
-          review_notes: string | null
-          started_at: string | null
-          expires_at: string | null
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          agency_id: string
-          plan: string
-          amount: number
-          currency?: string
-          period?: string
-          status: string
-          receipt_url?: string | null
-          submitted_at?: string | null
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          review_notes?: string | null
-          started_at?: string | null
-          expires_at?: string | null
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          agency_id?: string
-          plan?: string
-          amount?: number
-          currency?: string
-          period?: string
-          status?: string
-          receipt_url?: string | null
-          submitted_at?: string | null
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          review_notes?: string | null
-          started_at?: string | null
-          expires_at?: string | null
-          created_at?: string
         }
       }
     }

@@ -1,7 +1,11 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { rateLimitFromRequest } from "@/lib/rate-limit"
 import { revalidatePath } from "next/cache"
+import { isValidPlan } from "@/lib/constants/subscription"
+import { useMockData, getMockAgencies } from "@/lib/mock-mode"
 import type { Agency, Offer } from "@/lib/database.types"
 
 export type AgencyWithOffers = Agency & { offers: Offer[] }
@@ -25,7 +29,14 @@ export async function getAgencies(options?: { verified?: boolean; limit?: number
 
   if (error) {
     console.error("Error fetching agencies:", error)
+    if (useMockData()) {
+      return getMockAgencies(options)
+    }
     return []
+  }
+
+  if ((!data || data.length === 0) && useMockData()) {
+    return getMockAgencies(options)
   }
 
   return data as Agency[]
@@ -137,7 +148,7 @@ export async function getFollowedAgencies() {
     return []
   }
 
-  return data.map((item) => item.agency).filter(Boolean) as Agency[]
+  return data.map((item: any) => item.agency).filter(Boolean) as unknown as Agency[]
 }
 
 export async function getFollowedAgencyIds() {
@@ -161,6 +172,11 @@ export async function getFollowedAgencyIds() {
 }
 
 export async function updateAgencyProfile(agencyId: string, data: any) {
+  const throttled = await rateLimitFromRequest("agencies:update", 12, 15 * 60_000)
+  if (!throttled.success) {
+    return { error: "Too many profile updates. Please wait a few minutes." }
+  }
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -182,6 +198,12 @@ export async function updateAgencyProfile(agencyId: string, data: any) {
     website: data.website,
     logo: data.logo,
     cover_image: data.cover_image,
+    logo_key: data.logoKey,
+    logo_bucket: data.logoBucket,
+    logo_metadata: data.logoMetadata,
+    cover_image_key: data.coverImageKey,
+    cover_image_bucket: data.coverImageBucket,
+    cover_image_metadata: data.coverImageMetadata,
   }
 
   // Remove undefined values
@@ -215,13 +237,31 @@ export async function submitSubscriptionRequest(formData: FormData) {
     return { error: "Not authenticated" }
   }
 
+  const { data: agency, error: agencyError } = await supabase
+    .from("agencies")
+    .select("id")
+    .eq("owner_id", user.id)
+    .single()
+
+  if (agencyError || !agency) {
+    return { error: "Agency not found" }
+  }
+
   const plan = formData.get("plan") as string
   const receiptUrl = formData.get("receiptUrl") as string
-  const agencyId = formData.get("agencyId") as string
   const amount = parseFloat(formData.get("amount") as string)
+  const agencyId = agency.id
 
-  if (!plan || !receiptUrl || !agencyId) {
-    return { error: "Missing required fields" }
+  if (!plan || !receiptUrl) {
+    return { error: "الرجاء اختيار خطة ورفع الإيصال" }
+  }
+
+  if (!isValidPlan(plan)) {
+    return { error: "الخطة غير صالحة" }
+  }
+
+  if (Number.isNaN(amount) || amount <= 0) {
+    return { error: "المبلغ المرسل غير صالح" }
   }
 
   // Check for existing pending request
@@ -288,6 +328,11 @@ export async function submitSubscriptionRequest(formData: FormData) {
 }
 
 export async function createAgency(formData: FormData) {
+  const throttled = await rateLimitFromRequest("agencies:create", 6, 15 * 60_000)
+  if (!throttled.success) {
+    return { error: "Too many setup attempts. Please try again later." }
+  }
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -399,18 +444,8 @@ export async function getAgencyDashboardData() {
     const totalViews = allOffers?.reduce((sum, o) => sum + (o.view_count || 0), 0) || 0
     const totalSaves = allOffers?.reduce((sum, o) => sum + (o.saved_count || 0), 0) || 0
 
-    // Get conversations for agency - using service role to bypass RLS
-    const { createClient: createServiceClient } = await import("@supabase/supabase-js")
-    const serviceSupabase = createServiceClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      {
-        auth: {
-          autoRefreshToken: false,
-          persistSession: false
-        }
-      }
-    )
+    // Get conversations for agency using the server-only admin client
+    const serviceSupabase = createAdminClient()
 
     // Get all conversations where user is a participant
     const { data: participations } = await serviceSupabase
@@ -418,12 +453,12 @@ export async function getAgencyDashboardData() {
       .select("conversation_id, last_read_at")
       .eq("user_id", user.id)
 
-    const conversationIds = participations?.map((p) => p.conversation_id) || []
+    const conversationIds = (participations as any[] | undefined)?.map((p) => p.conversation_id) || []
 
     let unreadMessages = 0
     if (conversationIds.length > 0) {
       // Count unread messages in each conversation
-      for (const participant of participations || []) {
+      for (const participant of (participations as any[] | undefined) || []) {
         const { count } = await serviceSupabase
           .from("messages")
           .select("*", { count: "exact", head: true })

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#f3f7f5" />
+  <path d="M0 430c220-120 400-180 560-190 140-8 260 10 380 70 80 46 160 88 240 110v170H0z" fill="#d3e9df" />
+  <path d="M0 360c180-100 320-150 500-160 150-10 260 6 338 72 60-28 116-34 198-16 78 18 130 62 202 108v204H0z" fill="#d4c8a2" />
+  <path d="M320 390c95-62 170-104 254-104 64 0 132 26 202 82" stroke="#5d7d6d" stroke-width="26" fill="none" stroke-linecap="round" />
+  <circle cx="200" cy="175" r="70" fill="#faf6f1" />
+  <text x="88" y="554" font-family="Inter, sans-serif" font-size="56" fill="#4d6c57" font-weight="700">Jijel Cliffs</text>
+</svg>

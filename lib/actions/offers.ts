@@ -1,17 +1,29 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { rateLimitFromRequest } from "@/lib/rate-limit"
 import { revalidatePath } from "next/cache"
+import { useMockData, getMockOffers } from "@/lib/mock-mode"
 import type { Offer, Agency } from "@/lib/database.types"
+import type { UploadedImageAsset } from "@/components/media/image-upload"
 
-export type OfferWithAgency = Offer & { agency: Agency }
+export type OfferWithAgency = Offer & { agency: Agency; views?: number; inquiries?: number }
+
+function getMockOffersFallback(options?: {
+  category?: string
+  search?: string
+  limit?: number
+  featured?: boolean
+}): OfferWithAgency[] {
+  return getMockOffers(options) as unknown as OfferWithAgency[]
+}
 
 export async function getOffers(options?: {
   category?: string
   search?: string
   limit?: number
   featured?: boolean
-}) {
+}): Promise<OfferWithAgency[]> {
   const supabase = await createClient()
 
   let query = supabase
@@ -46,12 +58,19 @@ export async function getOffers(options?: {
 
   if (error) {
     console.error("Error fetching offers:", error)
+    if (useMockData()) {
+      return getMockOffersFallback(options)
+    }
     return []
   }
 
   const filteredOffers = (data as OfferWithAgency[]).filter((offer) => {
     return offer.agency && offer.agency.status === "active" && offer.agency.subscription_status === "active"
   })
+
+  if (filteredOffers.length === 0 && useMockData()) {
+    return getMockOffersFallback(options)
+  }
 
   return filteredOffers
 }
@@ -162,7 +181,7 @@ export async function getSavedOffers() {
     return []
   }
 
-  return data.map((item) => item.offer).filter(Boolean) as OfferWithAgency[]
+  return data.map((item: any) => item.offer).filter(Boolean) as unknown as OfferWithAgency[]
 }
 
 export async function getSavedOfferIds() {
@@ -186,6 +205,11 @@ export async function getSavedOfferIds() {
 }
 
 export async function createOffer(formData: FormData) {
+  const throttled = await rateLimitFromRequest("offers:create", 8, 15 * 60_000)
+  if (!throttled.success) {
+    return { error: "Too many offer submissions. Please wait a few minutes and try again." }
+  }
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -219,13 +243,21 @@ export async function createOffer(formData: FormData) {
     return { error: "Offer limit reached. Please upgrade your subscription." }
   }
 
+  const imageAssets = JSON.parse((formData.get("imageAssets") as string) || "[]") as UploadedImageAsset[]
+  const images = imageAssets.map((asset) => asset.url)
+  const primaryAsset = imageAssets[0]
+
   const offerData = {
     agency_id: agency.id,
+    offer_type: (formData.get("offerType") as string) || "travel",
     title: formData.get("title") as string,
     destination: formData.get("destination") as string,
     country: formData.get("country") as string,
-    image: formData.get("image") as string,
-    images: JSON.parse((formData.get("images") as string) || "[]"),
+    image: primaryAsset?.url || (formData.get("image") as string) || null,
+    images,
+    image_key: primaryAsset?.key || null,
+    image_bucket: primaryAsset?.bucket || null,
+    image_metadata: imageAssets,
     price: Number.parseFloat(formData.get("price") as string),
     original_price: formData.get("originalPrice") ? Number.parseFloat(formData.get("originalPrice") as string) : null,
     currency: (formData.get("currency") as string) || "USD",
@@ -237,7 +269,11 @@ export async function createOffer(formData: FormData) {
     category: formData.get("category") as string,
     departure_date: formData.get("departureDate") as string,
     max_group_size: formData.get("maxGroupSize") ? Number.parseInt(formData.get("maxGroupSize") as string) : null,
-    active: true,
+    season: formData.get("season") as string | null,
+    accommodation_details: formData.get("accommodationDetails") as string | null,
+    transport_details: formData.get("transportDetails") as string | null,
+    religious_program: JSON.parse((formData.get("religiousProgram") as string) || "[]"),
+    active: formData.get("status") !== "draft",
   }
 
   const { error } = await supabase.from("offers").insert(offerData)
@@ -246,14 +282,18 @@ export async function createOffer(formData: FormData) {
     return { error: error.message }
   }
 
-  // Manually update offer_count as a fallback (triggers should handle this)
-  await supabase.rpc('increment_offer_count', { agency_id: agency.id })
-
+  // offer_count is maintained automatically by database triggers,
+  // so no manual increment is needed here.
   revalidatePath("/agency/offers")
   return { success: true }
 }
 
 export async function updateOffer(offerId: string, formData: FormData) {
+  const throttled = await rateLimitFromRequest("offers:update", 10, 15 * 60_000)
+  if (!throttled.success) {
+    return { error: "Too many offer updates. Please try again shortly." }
+  }
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -263,12 +303,17 @@ export async function updateOffer(offerId: string, formData: FormData) {
     return { error: "Not authenticated" }
   }
 
+  const imageAssets = JSON.parse((formData.get("imageAssets") as string) || "[]") as UploadedImageAsset[]
   const offerData = {
+    offer_type: (formData.get("offerType") as string) || undefined,
     title: formData.get("title") as string,
     destination: formData.get("destination") as string,
     country: formData.get("country") as string,
-    image: formData.get("image") as string,
-    images: JSON.parse((formData.get("images") as string) || "[]"),
+    image: imageAssets[0]?.url || (formData.get("image") as string) || null,
+    images: imageAssets.map((asset) => asset.url),
+    image_key: imageAssets[0]?.key || null,
+    image_bucket: imageAssets[0]?.bucket || null,
+    image_metadata: imageAssets,
     price: Number.parseFloat(formData.get("price") as string),
     original_price: formData.get("originalPrice") ? Number.parseFloat(formData.get("originalPrice") as string) : null,
     currency: (formData.get("currency") as string) || "USD",
@@ -281,6 +326,10 @@ export async function updateOffer(offerId: string, formData: FormData) {
     departure_date: formData.get("departureDate") as string,
     max_group_size: formData.get("maxGroupSize") ? Number.parseInt(formData.get("maxGroupSize") as string) : null,
     active: formData.get("active") === "true",
+    season: formData.get("season") as string | null,
+    accommodation_details: formData.get("accommodationDetails") as string | null,
+    transport_details: formData.get("transportDetails") as string | null,
+    religious_program: JSON.parse((formData.get("religiousProgram") as string) || "[]"),
   }
 
   const { error } = await supabase.from("offers").update(offerData).eq("id", offerId)
@@ -294,6 +343,11 @@ export async function updateOffer(offerId: string, formData: FormData) {
 }
 
 export async function deleteOffer(offerId: string) {
+  const throttled = await rateLimitFromRequest("offers:delete", 8, 15 * 60_000)
+  if (!throttled.success) {
+    return { error: "Too many deletions. Please slow down." }
+  }
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -314,6 +368,11 @@ export async function deleteOffer(offerId: string) {
 }
 
 export async function toggleOfferActive(offerId: string, active: boolean) {
+  const throttled = await rateLimitFromRequest("offers:toggle", 20, 10 * 60_000)
+  if (!throttled.success) {
+    return { error: "Too many status updates. Please try again later." }
+  }
+
   const supabase = await createClient()
   const {
     data: { user },

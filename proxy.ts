@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { env } from "@/lib/env"
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -7,8 +8,8 @@ export async function proxy(request: NextRequest) {
   })
 
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    env.supabaseUrl,
+    env.supabaseAnonKey,
     {
       cookies: {
         getAll() {
@@ -29,10 +30,27 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Admin routes protection - skip Supabase auth check for admin
-  // Admin uses localStorage-based authentication
   if (request.nextUrl.pathname.startsWith("/admin")) {
-    // Allow access to admin routes - auth check handled client-side
+    if (!user) {
+      const adminCookie = request.cookies.get("safrgo_admin_auth")
+      if (adminCookie && adminCookie.value === "1") {
+        return supabaseResponse
+      }
+
+      return NextResponse.redirect(new URL("/admin-login", request.url))
+    }
+
+    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single()
+
+    if (profile?.role !== "admin") {
+      const adminCookie = request.cookies.get("safrgo_admin_auth")
+      if (adminCookie && adminCookie.value === "1") {
+        return supabaseResponse
+      }
+
+      return NextResponse.redirect(new URL("/login", request.url))
+    }
+
     return supabaseResponse
   }
 

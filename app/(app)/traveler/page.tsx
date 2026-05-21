@@ -14,7 +14,7 @@ export default async function TravelerHomePage() {
   const profile = await getProfile()
 
   if (!profile) {
-    redirect("/login")
+    redirect(`/login?redirect=${encodeURIComponent("/traveler")}`)
   }
 
   const [featuredOffers, recentOffers, followedAgencies, savedOfferIds, followedAgencyIds] = await Promise.all([

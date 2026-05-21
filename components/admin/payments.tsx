@@ -19,7 +19,7 @@ import { Check, X, Eye, Clock, Building2, Loader2 } from "@/components/icons"
 import { approveSubscription, rejectSubscription } from "@/lib/actions/admin"
 import { formatDistanceToNow } from "date-fns"
 import { ar } from "date-fns/locale"
-import type { Agency, SubscriptionPlan } from "@/lib/database.types"
+import type { Agency } from "@/lib/database.types"
 
 interface SubscriptionRequest {
   id: string
@@ -51,6 +51,8 @@ export function AdminPayments({ pendingPayments, stats }: AdminPaymentsProps) {
   const router = useRouter()
   const [selectedPayment, setSelectedPayment] = useState<(typeof pendingPayments)[0] | null>(null)
   const [showDialog, setShowDialog] = useState(false)
+
+  const isImageUrl = (url: string) => /\.(jpe?g|png|webp|avif)(\?.*)?$/i.test(url)
   const [action, setAction] = useState<"approve" | "reject">("approve")
   const [notes, setNotes] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -145,13 +147,19 @@ export function AdminPayments({ pendingPayments, stats }: AdminPaymentsProps) {
               pendingPayments.map((payment) => (
                 <div key={payment.id} className="flex items-center gap-4 p-4 rounded-xl bg-secondary/50">
                   <div className="w-16 h-20 rounded-lg overflow-hidden bg-secondary flex-shrink-0">
-                    <Image
-                      src={payment.receipt_url || "/placeholder.svg?height=80&width=64&query=receipt"}
-                      alt="إيصال"
-                      width={64}
-                      height={80}
-                      className="object-cover w-full h-full"
-                    />
+                    {payment.receipt_url && isImageUrl(payment.receipt_url) ? (
+                      <Image
+                        src={payment.receipt_url}
+                        alt="إيصال"
+                        width={64}
+                        height={80}
+                        className="object-cover w-full h-full"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-slate-100 text-slate-600 text-xs font-semibold">
+                        {payment.receipt_url ? "PDF" : "No receipt"}
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
@@ -208,8 +216,8 @@ export function AdminPayments({ pendingPayments, stats }: AdminPaymentsProps) {
             <DialogTitle>{action === "approve" ? "الموافقة على الدفع" : "رفض الدفع"}</DialogTitle>
             <DialogDescription>
               {action === "approve"
-                ? `الموافقة على دفع ${selectedPayment?.name} لخطة ${selectedPayment?.subscription_plans?.name}؟`
-                : `رفض طلب دفع ${selectedPayment?.name}؟`}
+                ? `الموافقة على دفع ${selectedPayment?.agency?.name} لخطة ${selectedPayment?.plan}?`
+                : `رفض طلب دفع ${selectedPayment?.agency?.name}?`}
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">

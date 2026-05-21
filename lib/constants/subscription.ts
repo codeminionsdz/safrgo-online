@@ -9,8 +9,8 @@
 
 export const SUBSCRIPTION_PLANS = {
   STARTER: 'starter',
-  PRO: 'pro',
-  BUSINESS: 'business',
+  PRO: 'premium',
+  BUSINESS: 'enterprise',
 } as const
 
 export type SubscriptionPlan = typeof SUBSCRIPTION_PLANS[keyof typeof SUBSCRIPTION_PLANS]

@@ -42,7 +42,11 @@ export function MessagesView() {
         selectedId={selectedConversationId}
         onSelect={handleSelectConversation}
       />
-      <ChatWindow conversation={selectedConversation} onSendMessage={handleSendMessage} />
+      <ChatWindow
+        conversation={selectedConversation}
+        currentUserId={selectedConversation?.currentUserId}
+        onSendMessage={handleSendMessage}
+      />
     </div>
   )
 }

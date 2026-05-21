@@ -66,7 +66,7 @@ export interface Agency {
 export interface Offer {
   id: string
   agencyId: string
-  offerType: OfferType
+  offerType?: OfferType
   title: string
   destination: string
   country: string

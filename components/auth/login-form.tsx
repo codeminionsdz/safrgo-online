@@ -1,22 +1,23 @@
 "use client"
 
 import type React from "react"
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Eye, EyeOff, Loader2, AlertCircle } from "@/components/icons"
-import { createClient } from "@/lib/supabase/client"
 import { useRouter, useSearchParams } from "next/navigation"
+import { loginWithPassword } from "@/lib/actions/auth"
 
 export function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirectTo = searchParams.get('redirectTo')
+  const redirectTo = searchParams.get("redirectTo") || searchParams.get("redirect") || ""
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  const [isPending, startTransition] = useTransition()
   const [error, setError] = useState("")
   const [formData, setFormData] = useState({
     email: "",
@@ -29,41 +30,25 @@ export function LoginForm() {
     setError("")
     setIsLoading(true)
 
-    const supabase = createClient()
-
-    const { data, error: authError } = await supabase.auth.signInWithPassword({
-      email: formData.email,
-      password: formData.password,
-    })
-
-    if (authError) {
-      setError(authError.message)
-      setIsLoading(false)
-      return
-    }
-
-    if (data.user) {
-      // If there's a redirectTo parameter, use it
+    startTransition(async () => {
+      const payload = new FormData()
+      payload.set("email", formData.email.trim())
+      payload.set("password", formData.password)
       if (redirectTo) {
-        router.push(redirectTo)
+        payload.set("redirectTo", redirectTo)
+      }
+
+      const result = await loginWithPassword(payload)
+      setIsLoading(false)
+
+      if (!result.success) {
+        setError(result.error || "Unable to sign in")
         return
       }
 
-      // Otherwise, fetch user profile to determine redirect
-      const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).single()
-
-      const role = profile?.role || "traveler"
-
-      if (role === "admin") {
-        router.push("/admin")
-      } else if (role === "agency") {
-        router.push("/agency")
-      } else {
-        router.push("/traveler")
-      }
-    }
-
-    setIsLoading(false)
+      router.push(result.redirectTo || "/traveler")
+      router.refresh()
+    })
   }
 
   return (
@@ -133,8 +118,8 @@ export function LoginForm() {
           </Label>
         </div>
 
-        <Button type="submit" className="w-full" disabled={isLoading}>
-          {isLoading ? (
+        <Button type="submit" className="w-full" disabled={isLoading || isPending}>
+          {isLoading || isPending ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               Signing in...
@@ -154,3 +139,4 @@ export function LoginForm() {
     </div>
   )
 }
+

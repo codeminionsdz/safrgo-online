@@ -1,6 +1,8 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { rateLimitFromRequest } from "@/lib/rate-limit"
 import { revalidatePath } from "next/cache"
 import type { Conversation, Message, Profile, Offer, Agency } from "@/lib/database.types"
 
@@ -11,21 +13,11 @@ export interface ConversationWithDetails extends Conversation {
   other_participant?: Profile
   agency?: Agency | null
   unread_count?: number
+  current_user_id?: string
 }
 
 export async function getConversations() {
-  // Use service role to bypass RLS policies with recursion issues
-  const { createClient: createServiceClient } = await import("@supabase/supabase-js")
-  const supabase = createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false
-      }
-    }
-  )
+  const supabase = createAdminClient()
   
   // Also get regular client to check current user
   const regularClient = await createClient()
@@ -33,29 +25,47 @@ export async function getConversations() {
     data: { user },
   } = await regularClient.auth.getUser()
 
-  console.log("[getConversations] User:", user?.id)
+  console.log("[getConversations] User:", user?.id, user?.email)
 
   if (!user) {
     return []
   }
 
   // Get conversations where user is a participant - using service role
+  console.log("[getConversations] FETCHING participations for user:", user.id)
+  
   const { data: participations, error: partError } = await supabase
     .from("conversation_participants")
-    .select("conversation_id, last_read_at")
+    .select("conversation_id, last_read_at, user_id")
     .eq("user_id", user.id)
 
-  console.log("[getConversations] Participations:", participations, "Error:", partError)
+  console.log("[getConversations] ✓ Raw participations response:", { count: participations?.length, data: participations, error: partError })
 
-  if (!participations || participations.length === 0) {
+  if (partError) {
+    console.error("[getConversations] ✗ ERROR fetching participations:", partError)
     return []
   }
 
-  const conversationIds = participations.map((p) => p.conversation_id)
+  if (!participations || participations.length === 0) {
+    console.warn("[getConversations] ✗ No participations found for user", user.id, "- Checking if issue is user ID mismatch or empty table")
+    
+    // Debug: Check all participants in database
+    const { data: allParticipants, error: allError } = await supabase
+      .from("conversation_participants")
+      .select("*")
+      .limit(5)
+    
+    console.log("[getConversations] DEBUG - Sample of all participants in DB:", allParticipants, allError)
+    return []
+  }
 
-  console.log("[getConversations] Conversation IDs:", conversationIds)
+  const conversationIds = (participations as any[]).map((p) => p.conversation_id)
+
+  console.log("[getConversations] ✓ Found conversation IDs:", conversationIds)
 
   // Get conversations with offer and agency details - using service role
+  console.log("[getConversations] FETCHING conversations for IDs:", conversationIds)
+  
   const { data: conversations, error: convError } = await supabase
     .from("conversations")
     .select(
@@ -70,13 +80,21 @@ export async function getConversations() {
     .in("id", conversationIds)
     .order("updated_at", { ascending: false })
 
-  console.log("[getConversations] Conversations:", conversations, "Error:", convError)
+  console.log("[getConversations] ✓ Conversations response:", { count: conversations?.length, ids: (conversations as any[])?.map(c => c.id), error: convError })
+
+  if (convError) {
+    console.error("[getConversations] ✗ ERROR fetching conversations:", convError)
+    return []
+  }
 
   if (!conversations) {
+    console.error("[getConversations] ✗ Conversations is null")
     return []
   }
 
   // Get all participants for these conversations - using service role
+  console.log("[getConversations] FETCHING all participants for conversations:", conversationIds)
+  
   const { data: allParticipants } = await supabase
     .from("conversation_participants")
     .select(
@@ -88,28 +106,80 @@ export async function getConversations() {
     )
     .in("conversation_id", conversationIds)
 
-  console.log("[getConversations] All participants:", allParticipants)
+  console.log("[getConversations] ✓ All participants response:", { count: allParticipants?.length, data: allParticipants })
 
   // Get last message for each conversation - using service role
+  console.log("[getConversations] FETCHING messages for conversations:", conversationIds)
+  
   const { data: lastMessages } = await supabase
     .from("messages")
     .select("*")
     .in("conversation_id", conversationIds)
     .order("created_at", { ascending: false })
 
-  console.log("[getConversations] Last messages:", lastMessages)
+  console.log("[getConversations] ✓ All messages response:", { count: lastMessages?.length })
+
+  const fallbackProfileIds = new Set<string>()
+  const fallbackSenderByConversation = new Map<string, string>()
+  
+  const rawMessages = (lastMessages as any[] | undefined) || []
+  for (const conv of conversations as any[]) {
+    const participants = (allParticipants as any[] | undefined)?.filter((ap) => ap.conversation_id === conv.id) || []
+    const otherParticipant = participants.find((ap) => ap.user_id !== user.id)
+    if (!otherParticipant) {
+      const fallbackMessage = rawMessages.find((m) => m.conversation_id === conv.id && m.sender_id !== user.id)
+      if (fallbackMessage) {
+        fallbackProfileIds.add(fallbackMessage.sender_id)
+        fallbackSenderByConversation.set(conv.id, fallbackMessage.sender_id)
+      }
+      
+      if (!fallbackProfileIds.has(conv.offer?.agency?.owner_id) && conv.offer?.agency?.owner_id && conv.offer.agency.owner_id !== user.id) {
+        fallbackProfileIds.add(conv.offer.agency.owner_id)
+      }
+    }
+  }
+
+  const fallbackProfilesResponse = fallbackProfileIds.size
+    ? await supabase.from("profiles").select("*").in("id", Array.from(fallbackProfileIds))
+    : { data: [] as Profile[] }
+
+  const fallbackProfiles = (fallbackProfilesResponse.data || []) as Profile[]
+  const fallbackProfileMap = new Map(fallbackProfiles.map((profile) => [profile.id, profile]))
 
   // Build conversation details
-  const conversationsWithDetails: ConversationWithDetails[] = conversations.map((conv) => {
-    const participation = participations.find((p) => p.conversation_id === conv.id)
-    const participants = allParticipants?.filter((ap) => ap.conversation_id === conv.id) || []
-    const otherParticipant = participants.find((ap) => ap.user_id !== user.id)?.profile as Profile | undefined
-    const messages = lastMessages?.filter((m) => m.conversation_id === conv.id) || []
+  console.log("[getConversations] BUILDING conversation details from", (conversations as any[]).length, "conversations")
+  
+  const conversationsWithDetails: ConversationWithDetails[] = (conversations as any[]).map((conv) => {
+    console.log(`[getConversations] Building conversation: ${conv.id} - offer: ${conv.offer?.title} - participants count: ${(allParticipants as any[] | undefined)?.filter((ap) => ap.conversation_id === conv.id)?.length}`)
+    
+    const participation = (participations as any[]).find((p) => p.conversation_id === conv.id)
+    const participants = (allParticipants as any[] | undefined)?.filter((ap) => ap.conversation_id === conv.id) || []
+    let otherParticipant = participants.find((ap) => ap.user_id !== user.id)?.profile as Profile | undefined
+    const messages = rawMessages.filter((m) => m.conversation_id === conv.id)
     const unreadCount = messages.filter(
       (m) => m.sender_id !== user.id && new Date(m.created_at) > new Date(participation?.last_read_at || 0),
     ).length
 
-    return {
+    if (!otherParticipant) {
+      const fallbackMessageSenderId = fallbackSenderByConversation.get(conv.id)
+      if (fallbackMessageSenderId) {
+        otherParticipant = fallbackProfileMap.get(fallbackMessageSenderId)
+      }
+    }
+
+    if (!otherParticipant && conv.offer?.agency?.owner_id && conv.offer?.agency.owner_id !== user.id) {
+      otherParticipant = fallbackProfileMap.get(conv.offer.agency.owner_id) || ({
+        id: conv.offer.agency.owner_id,
+        name: conv.offer.agency.name,
+        email: "",
+        avatar: conv.offer.agency.logo || "/placeholder.svg?height=48&width=48&query=agency",
+        role: "agency",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      } as Profile)
+    }
+
+    const result = {
       ...conv,
       participants: participants.map((ap) => ({ user_id: ap.user_id, profile: ap.profile as Profile })),
       messages: messages.slice(0, 1),
@@ -117,27 +187,20 @@ export async function getConversations() {
       other_participant: otherParticipant,
       agency: conv.offer?.agency || null,
       unread_count: unreadCount,
+      current_user_id: user.id,
     }
+    
+    console.log(`[getConversations] Built conversation: ${conv.id} - with other_participant: ${otherParticipant?.name} - messages: ${messages.length}`)
+    return result
   })
 
-  console.log("[getConversations] Final result:", conversationsWithDetails)
+  console.log("[getConversations] ✓ FINAL RESULT: ", { count: conversationsWithDetails.length, conversations: conversationsWithDetails.map(c => ({ id: c.id, offer: c.offer?.title, other: c.other_participant?.name })) })
 
   return conversationsWithDetails
 }
 
 export async function getConversation(conversationId: string) {
-  // Use service role to bypass RLS
-  const { createClient: createServiceClient } = await import("@supabase/supabase-js")
-  const serviceSupabase = createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false
-      }
-    }
-  )
+  const serviceSupabase = createAdminClient()
   
   const supabase = await createClient()
   const {
@@ -148,19 +211,7 @@ export async function getConversation(conversationId: string) {
     return null
   }
 
-  // Check if user is a participant - using service role
-  const { data: participation } = await serviceSupabase
-    .from("conversation_participants")
-    .select("*")
-    .eq("conversation_id", conversationId)
-    .eq("user_id", user.id)
-    .single()
-
-  if (!participation) {
-    return null
-  }
-
-  // Get conversation with details - using service role
+  // Get conversation with all details - using service role
   const { data: conversation, error } = await serviceSupabase
     .from("conversations")
     .select(
@@ -175,9 +226,49 @@ export async function getConversation(conversationId: string) {
     .eq("id", conversationId)
     .single()
 
-  if (error) {
+  if (error || !conversation) {
     console.error("Error fetching conversation:", error)
     return null
+  }
+
+  // Check if user is a participant
+  const { data: participation } = await serviceSupabase
+    .from("conversation_participants")
+    .select("*")
+    .eq("conversation_id", conversationId)
+    .eq("user_id", user.id)
+    .single()
+
+  if (!participation) {
+    // Fallback: verify user has access based on offer or agency ownership
+    const offer = (conversation as any).offer
+    const isAgencyOwner = offer?.agency?.owner_id === user.id
+
+    const { data: existingMessages } = await serviceSupabase
+      .from("messages")
+      .select("sender_id")
+      .eq("conversation_id", conversationId)
+      .limit(1)
+
+    const isParticipantByMessage = Array.isArray(existingMessages)
+      ? (existingMessages as Array<{ sender_id: string }>).some((m) => m.sender_id === user.id)
+      : false
+
+    if (!isAgencyOwner && !isParticipantByMessage) {
+      return null
+    }
+
+    // Recreate missing participant row for this user
+    const { error: insertError } = await (serviceSupabase.from("conversation_participants") as any).insert({
+      conversation_id: conversationId,
+      user_id: user.id,
+      last_read_at: new Date().toISOString(),
+    })
+
+    if (insertError && insertError.code !== "23505") {
+      console.error("Failed to restore conversation participant:", insertError)
+      return null
+    }
   }
 
   // Get all participants - using service role
@@ -198,36 +289,68 @@ export async function getConversation(conversationId: string) {
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: true })
 
+  const participantRows = (participants as any[] | undefined) || []
+  const otherParticipant = participantRows.find((p) => p.user_id !== user.id)?.profile as Profile | undefined
+
+  let resolvedOtherParticipant = otherParticipant
+  let reconciledParticipants = participantRows
+
+  if (!resolvedOtherParticipant) {
+    const currentParticipantIds = participantRows.map((p) => p.user_id)
+    const offer = (conversation as any).offer
+    const fallbackUserId = offer?.agency?.owner_id === user.id
+      ? (messages as any[] | undefined)?.find((m) => m.sender_id !== user.id)?.sender_id
+      : offer?.agency?.owner_id
+
+    if (fallbackUserId && !currentParticipantIds.includes(fallbackUserId)) {
+      const { data: fallbackProfile } = await serviceSupabase
+        .from("profiles")
+        .select("*")
+        .eq("id", fallbackUserId)
+        .single()
+
+      if (fallbackProfile) {
+        resolvedOtherParticipant = fallbackProfile as Profile
+        reconciledParticipants = [...participantRows, { user_id: fallbackUserId, profile: fallbackProfile }]
+
+        const { error: repairError } = await (serviceSupabase.from("conversation_participants") as any).insert({
+          conversation_id: conversationId,
+          user_id: fallbackUserId,
+          last_read_at: null,
+        })
+
+        if (repairError && repairError.code !== "23505") {
+          console.error("Failed to repair missing participant row:", repairError)
+        }
+      }
+    }
+  }
+
   // Update last read - using service role
-  await serviceSupabase
-    .from("conversation_participants")
+  await (serviceSupabase.from("conversation_participants") as any)
     .update({ last_read_at: new Date().toISOString() })
     .eq("conversation_id", conversationId)
     .eq("user_id", user.id)
 
-  const otherParticipant = participants?.find((p) => p.user_id !== user.id)?.profile as Profile | undefined
-
-  return {
-    ...conversation,
-    participants: participants?.map((p) => ({ user_id: p.user_id, profile: p.profile as Profile })) || [],
+  const result = {
+    ...(conversation as any),
+    participants: reconciledParticipants.map((p) => ({ user_id: p.user_id, profile: p.profile as Profile })) || [],
     messages: messages || [],
-    other_participant: otherParticipant,
+    other_participant: resolvedOtherParticipant,
+    agency: (conversation as any).offer?.agency || null,
+    current_user_id: user.id,
   } as ConversationWithDetails
+
+  return result
 }
 
 export async function sendMessage(conversationId: string, content: string) {
-  // Use service role to bypass RLS
-  const { createClient: createServiceClient } = await import("@supabase/supabase-js")
-  const serviceSupabase = createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false
-      }
-    }
-  )
+  const throttled = await rateLimitFromRequest("chat:send", 20, 5 * 60_000)
+  if (!throttled.success) {
+    return { error: "Too many messages. Please slow down." }
+  }
+
+  const serviceSupabase = createAdminClient()
   
   const supabase = await createClient()
   const {
@@ -267,17 +390,17 @@ export async function sendMessage(conversationId: string, content: string) {
     .eq("id", conversationId)
     .single()
 
+  const conversationRow = conversation as any
   if (
-    conversation?.offer?.agency &&
-    (conversation.offer.agency.status === "suspended" ||
-      !["active", "pending"].includes(conversation.offer.agency.subscription_status))
+    conversationRow?.offer?.agency &&
+    (conversationRow.offer.agency.status === "suspended" ||
+      !["active", "pending"].includes(conversationRow.offer.agency.subscription_status))
   ) {
     return { error: "This agency is currently unavailable" }
   }
 
   // Insert message - using service role
-  const { data: message, error } = await serviceSupabase
-    .from("messages")
+  const { data: message, error } = await (serviceSupabase.from("messages") as any)
     .insert({
       conversation_id: conversationId,
       sender_id: user.id,
@@ -292,7 +415,7 @@ export async function sendMessage(conversationId: string, content: string) {
   }
 
   // Update conversation timestamp - using service role
-  await serviceSupabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId)
+  await (serviceSupabase.from("conversations") as any).update({ updated_at: new Date().toISOString() }).eq("id", conversationId)
 
   revalidatePath("/messages")
   revalidatePath(`/messages/${conversationId}`)
@@ -302,16 +425,17 @@ export async function sendMessage(conversationId: string, content: string) {
 }
 
 export async function startConversation(offerId: string, initialMessage?: string) {
-  console.log("[startConversation] Called with:", { offerId, initialMessage })
+  const throttled = await rateLimitFromRequest("chat:start", 12, 10 * 60_000)
+  if (!throttled.success) {
+    return { error: "Too many conversation requests. Please slow down." }
+  }
+
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
-  console.log("[startConversation] User:", user?.id)
-
   if (!user) {
-    console.log("[startConversation] Not authenticated")
     return { error: "Not authenticated" }
   }
 
@@ -331,8 +455,6 @@ export async function startConversation(offerId: string, initialMessage?: string
     .eq("id", offerId)
     .single()
 
-  console.log("[startConversation] Offer:", offer, "Error:", offerError)
-
   if (!offer || !offer.agency) {
     return { error: "Offer not found" }
   }
@@ -346,6 +468,7 @@ export async function startConversation(offerId: string, initialMessage?: string
   }
 
   const recipientId = offer.agency.owner_id
+  const adminClient = createAdminClient()
 
   // Check if conversation already exists between these users for this offer
   const { data: existingParticipations } = await supabase
@@ -375,72 +498,79 @@ export async function startConversation(offerId: string, initialMessage?: string
         .single()
 
       if (existingConv) {
+        const participantIds = [user.id, recipientId]
+        for (const participantId of participantIds) {
+          const { error: partError } = await (adminClient.from("conversation_participants") as any).insert({
+            conversation_id: existingConv.id,
+            user_id: participantId,
+          })
+          if (partError && partError.code !== "23505") {
+            return { error: partError.message }
+          }
+        }
+
         return { conversationId: existingConv.id }
       }
     }
   }
 
-  // Use service role to bypass RLS temporarily
-  const { createClient: createServiceClient } = await import("@supabase/supabase-js")
-  const adminClient = createServiceClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false
-      }
-    }
-  )
-
   // Create new conversation using admin client
-  const { data: newConversation, error: convError } = await adminClient
-    .from("conversations")
+  const { data: newConversation, error: convError } = await (adminClient.from("conversations") as any)
     .insert({
       offer_id: offerId,
     })
     .select()
     .single()
 
-  console.log("[startConversation] New conversation:", newConversation, "Error:", convError)
-
   if (convError) {
-    console.error("[startConversation] Failed to create conversation:", convError)
     return { error: convError.message }
   }
 
-  // Add participants using admin client
-  const { error: partError } = await adminClient.from("conversation_participants").insert([
-    { conversation_id: newConversation.id, user_id: user.id },
-    { conversation_id: newConversation.id, user_id: recipientId },
-  ])
+  // Add participants using admin client, but handle duplicates safely.
+  const participantIds = [user.id, recipientId]
+  const now = new Date().toISOString()
 
-  console.log("[startConversation] Participants error:", partError)
+  console.log("[startConversation] Adding participants:", participantIds, "to conversation:", newConversation.id)
 
-  if (partError) {
-    console.error("[startConversation] Failed to add participants:", partError)
-    return { error: partError.message }
+  for (const participantId of participantIds) {
+    const { data: inserted, error: partError } = await (adminClient.from("conversation_participants") as any)
+      .insert({
+        conversation_id: newConversation.id,
+        user_id: participantId,
+        last_read_at: now,
+      })
+      .select()
+
+    if (partError && partError.code !== "23505") {
+      console.error("[startConversation] Error adding participant:", participantId, partError)
+      return { error: partError.message }
+    } else if (partError) {
+      console.warn("[startConversation] Duplicate participant (23505):", participantId)
+    } else {
+      console.log("[startConversation] Added participant:", participantId, "Inserted data:", inserted)
+    }
   }
 
   // Send initial message if provided using admin client
   if (initialMessage) {
-    const { error: msgError } = await adminClient.from("messages").insert({
+    const { error: msgError } = await (adminClient.from("messages") as any).insert({
       conversation_id: newConversation.id,
       sender_id: user.id,
       content: initialMessage,
       message_type: "text",
     })
     
-    console.log("[startConversation] Message error:", msgError)
-    
     if (msgError) {
       console.error("[startConversation] Failed to send message:", msgError)
+    } else {
+      console.log("[startConversation] Message sent successfully")
     }
   }
 
   revalidatePath("/messages")
   revalidatePath("/agency/messages")
-  console.log("[startConversation] Success! Conversation ID:", newConversation.id)
+
+  console.log("[startConversation] Returning conversation ID:", newConversation.id)
   return { conversationId: newConversation.id }
 }
 

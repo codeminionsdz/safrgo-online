@@ -29,6 +29,7 @@ import {
   AlertCircle,
   Share2,
 } from "@/components/icons"
+import ReviewsList from "@/components/traveler/reviews-list"
 import { toast } from "sonner"
 import { redirectToLogin } from "@/lib/utils/auth-redirect"
 import { ShareOfferButton } from "@/components/agency/share-offer-button"
@@ -37,9 +38,10 @@ interface OfferDetailsProps {
   offer: OfferWithAgency
   isAuthenticated: boolean
   initialIsSaved: boolean
+  reviews?: any[]
 }
 
-export function OfferDetails({ offer, isAuthenticated, initialIsSaved }: OfferDetailsProps) {
+export function OfferDetails({ offer, isAuthenticated, initialIsSaved, reviews }: OfferDetailsProps) {
   const router = useRouter()
   const [currentImage, setCurrentImage] = useState(0)
   const [isSaved, setIsSaved] = useState(initialIsSaved)
@@ -78,6 +80,10 @@ export function OfferDetails({ offer, isAuthenticated, initialIsSaved }: OfferDe
   }
 
   const handleStartChat = async () => {
+    if (isStartingChat) {
+      return
+    }
+
     if (!isAuthenticated) {
       toast.error("Please login to contact the agency")
       redirectToLogin(`/offers/${offer.id}`)
@@ -98,8 +104,7 @@ export function OfferDetails({ offer, isAuthenticated, initialIsSaved }: OfferDe
       toast.success("Message sent!")
       setShowChatDialog(false)
       setChatMessage("")
-      router.push(`/messages`)
-      router.refresh()
+      router.push(`/messages/${result.conversationId}`)
     } else {
       console.error("Failed to start conversation:", result.error)
       toast.error(result.error || "Failed to start conversation")
@@ -289,6 +294,14 @@ export function OfferDetails({ offer, isAuthenticated, initialIsSaved }: OfferDe
                 </ul>
               </div>
             )}
+          </div>
+
+          {/* Reviews */}
+          <div>
+            <h2 className="text-lg font-semibold text-foreground mb-3">Reviews</h2>
+            {/* Lazy-load reviews list component to avoid heavier SSR bundle */}
+            {/* @ts-ignore */}
+            <ReviewsList reviews={reviews || (offer as any).reviews || []} />
           </div>
         </div>
 

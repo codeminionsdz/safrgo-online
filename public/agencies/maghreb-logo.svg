@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="40" fill="#f6f0e8" />
+  <circle cx="136" cy="104" r="64" fill="#f8dead" />
+  <path d="M138 42c28 14 40 48 30 76-22 64-98 86-124 18" fill="#d98b3a" opacity="0.9" />
+  <path d="M110 66c16 18 34 42 36 72" stroke="#956231" stroke-width="16" fill="none" stroke-linecap="round" />
+  <text x="44" y="232" font-family="Inter, sans-serif" font-size="40" fill="#935e30" font-weight="700">MC</text>
+</svg>

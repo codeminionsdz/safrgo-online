@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { SafrgoLogoText, Home, Compass, Heart, MessageCircle, User, Settings, LogOut, Bell } from "@/components/icons"
+import { SafrgoLogoText, Home, Compass, Heart, MessageCircle, User, Settings, LogOut, Bell, Sparkles } from "@/components/icons"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
@@ -16,6 +16,7 @@ import { getUnreadCount } from "@/lib/actions/chat"
 const navItems = [
   { href: "/traveler", label: "Home", icon: Home },
   { href: "/explore", label: "Explore", icon: Compass },
+  { href: "/ai/concierge", label: "AI", icon: Sparkles },
   { href: "/traveler/saved", label: "Saved", icon: Heart },
   { href: "/messages", label: "Messages", icon: MessageCircle },
 ]
@@ -129,8 +130,8 @@ interface AppMobileNavProps {
 
 export function AppMobileNav({ pathname, unreadCount = 0 }: AppMobileNavProps) {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-background border-t border-border lg:hidden z-40">
-      <div className="flex items-center justify-around py-2">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-background/90 backdrop-blur-xl lg:hidden">
+      <div className="grid grid-cols-5 py-2">
         {navItems.map((item) => {
           const isActive = pathname === item.href || (item.href !== "/traveler" && pathname.startsWith(item.href))
           const badge = item.href === "/messages" && unreadCount > 0 ? unreadCount : null
@@ -139,12 +140,12 @@ export function AppMobileNav({ pathname, unreadCount = 0 }: AppMobileNavProps) {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center gap-1 px-4 py-2 rounded-lg transition-colors relative",
+                "relative flex flex-col items-center gap-1 rounded-lg px-2 py-2 transition-colors",
                 isActive ? "text-primary" : "text-muted-foreground",
               )}
             >
               <item.icon className="w-6 h-6" />
-              <span className="text-xs font-medium">{item.label}</span>
+              <span className="text-[11px] font-medium">{item.label}</span>
               {badge && (
                 <span className="absolute top-1 right-2 flex items-center justify-center w-4 h-4 text-[10px] font-semibold rounded-full bg-accent text-accent-foreground">
                   {badge > 9 ? "9+" : badge}
@@ -185,10 +186,12 @@ export function AppHeader({ profile, unreadCount = 0 }: AppHeaderProps) {
               {unreadCount > 0 && <span className="absolute top-1 right-1 w-2 h-2 bg-accent rounded-full" />}
             </Link>
           </Button>
-          <Avatar className="w-8 h-8">
-            <AvatarImage src={profile?.avatar || undefined} alt={profile?.name || "User"} />
-            <AvatarFallback>{getInitials(profile?.name || null)}</AvatarFallback>
-          </Avatar>
+          <Link href="/traveler/profile" className="rounded-full ring-offset-background transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <Avatar className="w-8 h-8">
+              <AvatarImage src={profile?.avatar || undefined} alt={profile?.name || "User"} />
+              <AvatarFallback>{getInitials(profile?.name || null)}</AvatarFallback>
+            </Avatar>
+          </Link>
         </div>
       </div>
     </header>

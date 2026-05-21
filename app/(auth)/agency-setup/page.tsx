@@ -15,18 +15,22 @@ export default async function AgencySetupPage() {
       redirect("/login")
     }
 
+    // Check user has agency role
+    const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle()
+
+    if (!profile) {
+      redirect("/login")
+    }
+
+    if (profile.role !== "agency") {
+      redirect("/traveler")
+    }
+
     // Check if agency already exists
     const { data: existingAgency } = await supabase.from("agencies").select("id").eq("owner_id", user.id).maybeSingle()
 
     if (existingAgency) {
       redirect("/agency")
-    }
-
-    // Check user has agency role
-    const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle()
-
-    if (!profile || profile.role !== "agency") {
-      redirect("/traveler")
     }
 
     return (

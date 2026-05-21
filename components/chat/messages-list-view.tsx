@@ -17,7 +17,11 @@ export function MessagesListView({ conversations }: MessagesListViewProps) {
   const router = useRouter()
   const [search, setSearch] = useState("")
 
-  const filtered = conversations.filter((c) => c.other_participant?.name.toLowerCase().includes(search.toLowerCase()))
+  const filtered = conversations.filter((c) => {
+    const agencyName = c.agency?.name || ""
+    const otherName = c.other_participant?.name || ""
+    return (agencyName + " " + otherName).toLowerCase().includes(search.toLowerCase())
+  })
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -70,25 +74,23 @@ export function MessagesListView({ conversations }: MessagesListViewProps) {
                 <div className="relative flex-shrink-0">
                   <Image
                     src={
-                      conversation.other_participant?.avatar ||
-                      "/placeholder.svg?height=56&width=56&query=user avatar" ||
-                      "/placeholder.svg"
+                      conversation.agency?.logo || conversation.other_participant?.avatar || "/placeholder.svg?height=56&width=56&query=avatar"
                     }
-                    alt={conversation.other_participant?.name || "User"}
+                    alt={conversation.agency?.name || conversation.other_participant?.name || "Avatar"}
                     width={56}
                     height={56}
                     className="rounded-full object-cover"
                   />
-                  {conversation.unread_count && conversation.unread_count > 0 && (
+                  {(conversation.unread_count ?? 0) > 0 && (
                     <span className="absolute -top-1 -right-1 w-6 h-6 bg-primary text-primary-foreground text-xs rounded-full flex items-center justify-center font-semibold">
-                      {conversation.unread_count > 9 ? "9+" : conversation.unread_count}
+                      {(conversation.unread_count ?? 0) > 9 ? "9+" : conversation.unread_count}
                     </span>
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="font-semibold text-foreground truncate">
-                      {conversation.other_participant?.name}
+                      {conversation.agency?.name || conversation.other_participant?.name}
                     </span>
                     <span className="text-xs text-muted-foreground flex-shrink-0">
                       {formatTime(lastMessage?.created_at || conversation.updated_at)}
@@ -101,7 +103,7 @@ export function MessagesListView({ conversations }: MessagesListViewProps) {
                     <p
                       className={cn(
                         "text-sm truncate",
-                        conversation.unread_count && conversation.unread_count > 0
+                        (conversation.unread_count ?? 0) > 0
                           ? "font-medium text-foreground"
                           : "text-muted-foreground",
                       )}

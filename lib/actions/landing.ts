@@ -1,4 +1,30 @@
 import { createPublicClient } from "@/lib/supabase/public"
+import { getMockAgencies, getMockOffers, getMockPlatformStats, useMockData } from "@/lib/mock-mode"
+
+/**
+ * Retry a Promise-based operation with exponential backoff
+ */
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  maxAttempts: number = 3,
+  baseDelayMs: number = 100
+): Promise<T> {
+  let lastError: Error | null = null
+  
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fn()
+    } catch (error) {
+      lastError = error as Error
+      if (attempt < maxAttempts) {
+        const delayMs = baseDelayMs * Math.pow(2, attempt - 1)
+        await new Promise(resolve => setTimeout(resolve, delayMs))
+      }
+    }
+  }
+  
+  throw lastError
+}
 
 export interface CuratedOffer {
   id: string
@@ -12,6 +38,7 @@ export interface CuratedOffer {
   original_price: number | null
   image: string | null
   category: string
+  featured: boolean
   agency: {
     id: string
     name: string
@@ -41,10 +68,11 @@ export async function getCuratedOffers(): Promise<CuratedOffer[]> {
   try {
     const supabase = createPublicClient()
 
-    const { data, error } = await supabase
-      .from("offers")
-      .select(
-        `
+    const { data, error } = await withRetry(
+      async () => supabase
+        .from("offers")
+        .select(
+          `
         id,
         title,
         description,
@@ -56,28 +84,91 @@ export async function getCuratedOffers(): Promise<CuratedOffer[]> {
         original_price,
         image,
         category,
+        featured,
         agency:agencies (
           id,
           name,
           slug,
           logo,
-          verified
+          verified,
+          status,
+          subscription_status
         )
       `
-      )
-      .eq("active", true)
-      .order("created_at", { ascending: false })
-      .limit(4)
+        )
+        .eq("active", true)
+        .order("created_at", { ascending: false })
+        .limit(4),
+      3,
+      100
+    )
 
     if (error) {
       console.error("Error fetching curated offers:", error)
+      if (useMockData()) {
+        return getMockOffers({ featured: true, limit: 4 }).map((offer) => ({
+          id: offer.id,
+          title: offer.title,
+          description: offer.description,
+          destination: offer.destination,
+          country: offer.country,
+          duration: offer.duration,
+          price: offer.price,
+          currency: offer.currency || "DZD",
+          original_price: offer.originalPrice || null,
+          image: offer.image,
+          category: offer.category,
+          featured: offer.featured,
+          agency: {
+            id: offer.agency.id,
+            name: offer.agency.name,
+            slug: offer.agency.slug,
+            logo: offer.agency.logo,
+            verified: offer.agency.verified,
+          },
+        }))
+      }
       return []
     }
 
-    // Filter to only include offers from agencies with active subscription
-    const validOffers = (data || []).filter((offer: any) => offer.agency !== null)
+    // Filter to only include offers from agencies that are active and verified enough to surface publicly.
+    const validOffers = (data || []).filter((offer: any) => {
+      return (
+        offer.agency &&
+        offer.agency.status === "active" &&
+        ["active", "trial"].includes(offer.agency.subscription_status)
+      )
+    })
 
-    return validOffers.map((offer: any) => {
+    const curatedOffers = useMockData()
+      ? [...validOffers, ...getMockOffers({ featured: true, limit: 4 }).filter((mockOffer) => !validOffers.some((offer: any) => offer.id === mockOffer.id))].slice(0, 4)
+      : validOffers
+
+    if (!curatedOffers.length && useMockData()) {
+      return getMockOffers({ featured: true, limit: 4 }).map((offer) => ({
+        id: offer.id,
+        title: offer.title,
+        description: offer.description,
+        destination: offer.destination,
+        country: offer.country,
+        duration: offer.duration,
+        price: offer.price,
+        currency: offer.currency || "DZD",
+        original_price: offer.originalPrice || null,
+        image: offer.image,
+        category: offer.category,
+        featured: offer.featured,
+        agency: {
+          id: offer.agency.id,
+          name: offer.agency.name,
+          slug: offer.agency.slug,
+          logo: offer.agency.logo,
+          verified: offer.agency.verified,
+        },
+      }))
+    }
+
+    return curatedOffers.map((offer: any) => {
       const agency = offer.agency
       
       return {
@@ -92,6 +183,7 @@ export async function getCuratedOffers(): Promise<CuratedOffer[]> {
         original_price: offer.original_price,
         image: offer.image,
         category: offer.category,
+        featured: offer.featured,
         agency: {
           id: agency.id,
           name: agency.name,
@@ -115,45 +207,78 @@ export async function getCuratedAgencies(): Promise<CuratedAgency[]> {
   try {
     const supabase = createPublicClient()
 
-    const { data, error } = await supabase
-      .from("agencies")
-      .select("id, name, slug, logo, cover_image, location, rating, verified, subscription_status, status")
-      .eq("status", "active")
-      .eq("verified", true)
-      .in("subscription_status", ["active", "trial"])
-      .order("rating", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(4)
+    const { data, error } = await withRetry(
+      async () => supabase
+        .from("agencies")
+        .select("id, name, slug, logo, cover_image, location, rating, verified, subscription_status, status")
+        .eq("status", "active")
+        .eq("verified", true)
+        .in("subscription_status", ["active", "trial"])
+        .order("rating", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(4),
+      3,
+      100
+    )
 
     if (error) {
-      console.error("Error fetching curated agencies:", error)
+      console.error(
+        "Error fetching curated agencies:",
+        error?.message || error,
+        JSON.stringify(error, Object.getOwnPropertyNames(error), 2),
+      )
+      if (useMockData()) {
+        const fallbackAgencies = getMockAgencies({ verified: true, limit: 4 })
+        return fallbackAgencies.map((agency) => ({
+          id: agency.id,
+          name: agency.name,
+          slug: agency.slug,
+          logo: agency.logo,
+          cover_image: agency.coverImage,
+          location: agency.location,
+          rating: agency.rating,
+          verified: agency.verified,
+          total_offers: agency.offerCount,
+        }))
+      }
       return []
     }
 
+    const orderedAgencies = (data || []) as any[]
+    const mergedAgencies = useMockData()
+      ? [...orderedAgencies, ...getMockAgencies({ verified: true, limit: 4 }).filter((mockAgency) => !orderedAgencies.some((agency) => agency.id === mockAgency.id))].slice(0, 4)
+      : orderedAgencies
+
     // Get offer counts for each agency
     const agenciesWithCounts = await Promise.all(
-      (data || []).map(async (agency: any) => {
-        const { count } = await supabase
+      mergedAgencies.map(async (agency: any) => {
+        const { count, error: countError } = await supabase
           .from("offers")
           .select("id", { count: "exact", head: true })
           .eq("agency_id", agency.id)
           .eq("active", true)
 
-        // Generate deterministic pseudo-rating (4.0-4.9) until real review system exists
-        // Using agency ID hash to ensure consistent rating across renders
-        const hash = agency.id.split('').reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0)
-        const pseudoRating = 4.0 + (hash % 10) / 10 // Range: 4.0 - 4.9
+        if (countError) {
+          console.error(
+            "Error fetching offer count for agency:",
+            agency.id,
+            countError?.message || countError,
+            JSON.stringify(countError, Object.getOwnPropertyNames(countError), 2),
+          )
+        }
+
+        const rating = agency.rating || 4.4
 
         return {
           id: agency.id,
           name: agency.name,
           slug: agency.slug,
           logo: agency.logo,
-          cover_image: agency.cover_image,
+          cover_image: agency.cover_image || agency.coverImage,
           location: agency.location,
-          rating: pseudoRating, // Temporary marketing display
+          rating,
           verified: agency.verified,
-          total_offers: count || 0,
+          total_offers: count || agency.total_offers || 0,
         }
       })
     )
@@ -178,13 +303,24 @@ export async function getPlatformStats() {
       supabase.from("reviews").select("id", { count: "exact", head: true }),
     ])
 
+    const verifiedAgencies = agenciesResult.count || 0
+    const activeOffers = offersResult.count || 0
+    const totalReviews = reviewsResult.count || 0
+
+    if (useMockData() && verifiedAgencies === 0 && activeOffers === 0 && totalReviews === 0) {
+      return getMockPlatformStats()
+    }
+
     return {
-      verifiedAgencies: agenciesResult.count || 0,
-      activeOffers: offersResult.count || 0,
-      totalReviews: reviewsResult.count || 0,
+      verifiedAgencies,
+      activeOffers,
+      totalReviews,
     }
   } catch (error) {
     console.error("Error fetching platform stats:", error)
+    if (useMockData()) {
+      return getMockPlatformStats()
+    }
     return {
       verifiedAgencies: 0,
       activeOffers: 0,

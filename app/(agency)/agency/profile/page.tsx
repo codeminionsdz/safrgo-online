@@ -1,45 +1,23 @@
-"use client"
-
-import { useEffect, useState } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { createClient } from "@/lib/supabase/server"
+import { redirect } from "next/navigation"
 import { AgencyProfileEditor } from "@/components/agency/profile-editor"
 
-export default function AgencyProfilePage() {
-  const [agency, setAgency] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
+export default async function AgencyProfilePage() {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
-  useEffect(() => {
-    async function loadAgency() {
-      const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
-      
-      if (!user) {
-        window.location.href = "/login"
-        return
-      }
-
-      const { data: agencyData } = await supabase
-        .from("agencies")
-        .select("*")
-        .eq("owner_id", user.id)
-        .single()
-
-      if (agencyData) {
-        setAgency(agencyData)
-      }
-      setLoading(false)
-    }
-
-    loadAgency()
-  }, [])
-
-  if (loading) {
-    return <div className="p-8">Loading...</div>
+  if (!user) {
+    redirect("/login")
   }
 
+  const { data: agency } = await supabase.from("agencies").select("*").eq("owner_id", user.id).single()
+
   if (!agency) {
-    return <div className="p-8">Agency not found</div>
+    redirect("/agency-setup")
   }
 
   return <AgencyProfileEditor agency={agency} />
 }
+

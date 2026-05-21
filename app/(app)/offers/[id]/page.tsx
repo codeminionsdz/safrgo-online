@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { OfferDetails } from "@/components/traveler/offer-details"
 import { getOfferById, getSavedOfferIds } from "@/lib/actions/offers"
+import { getReviewsForOffer } from "@/lib/actions/reviews"
 import { getProfile } from "@/lib/actions/auth"
 import { notFound } from "next/navigation"
 
@@ -92,7 +93,8 @@ export default async function OfferPage({ params }: { params: Promise<{ id: stri
     notFound()
   }
 
+  const reviews = await getReviewsForOffer(id)
   const isSaved = savedOfferIds.includes(offer.id)
 
-  return <OfferDetails offer={offer} isAuthenticated={!!profile} initialIsSaved={isSaved} />
+  return <OfferDetails offer={offer} isAuthenticated={!!profile} initialIsSaved={isSaved} reviews={reviews} />
 }

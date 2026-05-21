@@ -12,6 +12,7 @@ import {
   LogOut,
   Shield,
   Package,
+  Users,
 } from "@/components/icons"
 import { cn } from "@/lib/utils"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
@@ -38,6 +39,7 @@ export function AdminSidebar({ profile, pendingPayments, pendingVerifications }:
 
   const navItems = [
     { href: "/admin", label: "لوحة التحكم", icon: Home },
+    { href: "/admin/users", label: "المستخدمون", icon: Users },
     { href: "/admin/agencies", label: "الوكالات", icon: Building2 },
     {
       href: "/admin/payments",
@@ -55,10 +57,8 @@ export function AdminSidebar({ profile, pendingPayments, pendingVerifications }:
   ]
 
   const handleSignOut = async () => {
-    // Clear admin session
-    localStorage.removeItem("safrgo_admin_session")
     await supabase.auth.signOut()
-    router.push("/admin-login")
+    router.push("/login")
   }
 
   return (

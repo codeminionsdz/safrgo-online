@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#f7f2eb" />
+  <path d="M0 460c180-100 340-150 520-170 150-18 260 10 380 70 90 42 210 80 300 100 70 15 140 10 250-25v215H0z" fill="#d1c0a3" />
+  <path d="M0 360c150-90 290-150 460-170 140-18 250 10 340 84 74 60 140 98 240 120v196H0z" fill="#f1e3cc" />
+  <path d="M930 220c-36-32-80-44-120-26-42 18-62 64-46 104" fill="#c89b67" opacity="0.95" />
+  <circle cx="210" cy="190" r="84" fill="#fff8f0" />
+  <text x="60" y="552" font-family="Inter, sans-serif" font-size="56" fill="#8a623a" font-weight="700">Maghreb Connect</text>
+</svg>

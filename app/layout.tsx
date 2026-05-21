@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next"
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import "./globals.css"
+import { publicEnv } from "@/lib/public-env"
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -15,44 +16,43 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "SAFRGO – Your Trusted Travel Companion",
-  description:
-    "Connect with verified travel agencies and discover trusted travel experiences worldwide.",
-  keywords: ["travel", "travel agency", "vacation", "trip planning", "travel booking"],
-  metadataBase: new URL('https://safrgo.online'),
+  title: "SAFRGO - Luxury AI Travel Platform",
+  description: "Connect with verified travel agencies and discover trusted premium travel experiences worldwide.",
+  keywords: ["travel", "travel agency", "vacation", "trip planning", "travel booking", "luxury travel"],
+  metadataBase: new URL(publicEnv.appUrl),
   openGraph: {
-    type: 'website',
-    locale: 'en_US',
-    url: 'https://safrgo.online',
-    title: 'SAFRGO – Your Trusted Travel Companion',
-    description: 'Connect with verified travel agencies and discover trusted travel experiences worldwide.',
-    siteName: 'SAFRGO',
+    type: "website",
+    locale: "en_US",
+    url: publicEnv.appUrl,
+    title: "SAFRGO - Luxury AI Travel Platform",
+    description: "Connect with verified travel agencies and discover trusted premium travel experiences worldwide.",
+    siteName: "SAFRGO",
     images: [
       {
-        url: '/logo.png',
+        url: "/logo.png",
         width: 1200,
         height: 1200,
-        alt: 'SAFRGO Logo',
+        alt: "SAFRGO Logo",
       },
     ],
   },
   twitter: {
-    card: 'summary_large_image',
-    title: 'SAFRGO – Your Trusted Travel Companion',
-    description: 'Connect with verified travel agencies and discover trusted travel experiences worldwide.',
-    images: ['/logo.png'],
+    card: "summary_large_image",
+    title: "SAFRGO - Luxury AI Travel Platform",
+    description: "Connect with verified travel agencies and discover trusted premium travel experiences worldwide.",
+    images: ["/logo.png"],
   },
   icons: {
     icon: [
-      { url: '/icon.png', sizes: 'any' },
-      { url: '/icon.svg', type: 'image/svg+xml' }
+      { url: "/icon.png", sizes: "any" },
+      { url: "/icon.svg", type: "image/svg+xml" },
     ],
-    apple: '/apple-icon.png',
-  }
+    apple: "/apple-icon.png",
+  },
 }
 
 export const viewport: Viewport = {
-  themeColor: "#4f46e5",
+  themeColor: "#0f172a",
   width: "device-width",
   initialScale: 1,
 }
@@ -64,10 +64,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${plusJakarta.variable} ${geistMono.variable}`}>
-      <body className="font-sans antialiased">
+      <body className="bg-background font-sans antialiased text-foreground">
         {children}
         <Analytics />
       </body>
     </html>
   )
 }
+

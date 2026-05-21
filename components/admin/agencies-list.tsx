@@ -9,8 +9,8 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Search, MoreVertical, Eye, BadgeCheck, Ban, Star, MapPin, Users, Loader2 } from "@/components/icons"
-import { updateAgencyStatus, verifyAgency } from "@/lib/actions/admin"
+import { Search, MoreVertical, Eye, BadgeCheck, Ban, Star, MapPin, Users, Loader2, Trash2 } from "@/components/icons"
+import { deleteAgency, updateAgencyStatus, verifyAgency } from "@/lib/actions/admin"
 import type { Agency } from "@/lib/database.types"
 
 interface AdminAgenciesProps {
@@ -41,9 +41,9 @@ export function AdminAgencies({ agencies }: AdminAgenciesProps) {
     return matchesSearch && matchesStatus
   })
 
-  const handleVerify = async (agencyId: string, verified: boolean) => {
+  const handleVerify = async (agencyId: string) => {
     setLoadingId(agencyId)
-    const result = await verifyAgency(agencyId, verified)
+    const result = await verifyAgency(agencyId)
     setLoadingId(null)
     if (result.success) {
       router.refresh()
@@ -61,6 +61,18 @@ export function AdminAgencies({ agencies }: AdminAgenciesProps) {
       router.refresh()
     } else {
       alert(result.error || "فشل في إيقاف الوكالة")
+    }
+  }
+
+  const handleDeleteAgency = async (agencyId: string) => {
+    if (!confirm("هذه العملية نهائية. هل تريد حذف الوكالة من المنصة؟")) return
+    setLoadingId(agencyId)
+    const result = await deleteAgency(agencyId)
+    setLoadingId(null)
+    if (result.success) {
+      router.refresh()
+    } else {
+      alert(result.error || "فشل في حذف الوكالة")
     }
   }
 
@@ -200,7 +212,7 @@ export function AdminAgencies({ agencies }: AdminAgenciesProps) {
                             </a>
                           </DropdownMenuItem>
                           {!agency.verified && (
-                            <DropdownMenuItem onClick={() => handleVerify(agency.id, true)}>
+                            <DropdownMenuItem onClick={() => handleVerify(agency.id)}>
                               <BadgeCheck className="w-4 h-4 mr-2" />
                               توثيق الوكالة
                             </DropdownMenuItem>
@@ -211,6 +223,10 @@ export function AdminAgencies({ agencies }: AdminAgenciesProps) {
                               إيقاف
                             </DropdownMenuItem>
                           )}
+                          <DropdownMenuItem className="text-destructive" onClick={() => handleDeleteAgency(agency.id)}>
+                            <Trash2 className="w-4 h-4 mr-2" />
+                            حذف الوكالة
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </td>

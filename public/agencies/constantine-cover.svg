@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#f9f4ec" />
+  <path d="M0 480c220-160 380-230 520-230 140 0 280 70 420 170 70 55 150 90 220 110 60 16 120 16 240-14v144H0z" fill="#d3b49a" />
+  <path d="M0 380c180-120 330-180 500-200 150-18 280 12 380 90 80 60 160 90 260 118v210H0z" fill="#f3d7b4" />
+  <path d="M680 148c24 50 24 108 0 164" stroke="#8c4d26" stroke-width="26" fill="none" stroke-linecap="round" />
+  <path d="M660 320c38 14 76 10 102-14" stroke="#8c4d26" stroke-width="24" fill="none" stroke-linecap="round" />
+  <circle cx="170" cy="220" r="90" fill="#fff7f0" />
+  <text x="70" y="560" font-family="Inter, sans-serif" font-size="56" fill="#7e4b2d" font-weight="700">Constantine Premium Travel</text>
+</svg>

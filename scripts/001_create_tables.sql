@@ -13,6 +13,10 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   name TEXT NOT NULL,
   email TEXT NOT NULL,
   avatar TEXT,
+  favorite_destinations TEXT[] DEFAULT '{}',
+  travel_history TEXT[] DEFAULT '{}',
+  student_status TEXT NOT NULL CHECK (student_status IN ('none', 'pending', 'verified', 'rejected')) DEFAULT 'none',
+  student_document_url TEXT,
   role TEXT NOT NULL CHECK (role IN ('traveler', 'agency', 'admin')) DEFAULT 'traveler',
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()

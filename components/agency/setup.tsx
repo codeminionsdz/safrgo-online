@@ -11,17 +11,16 @@ import { Badge } from "@/components/ui/badge"
 import { Loader2 } from "@/components/icons"
 import { cn } from "@/lib/utils"
 import { createAgency } from "@/lib/actions/agencies"
-import type { SubscriptionPlan } from "@/lib/database.types"
 
 interface AgencySetupProps {
-  plans: SubscriptionPlan[]
+  plans: any[]
 }
 
 export function AgencySetup({ plans }: AgencySetupProps) {
   const router = useRouter()
   const [step, setStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
-  const [selectedPlan, setSelectedPlan] = useState(plans[0]?.id)
+  const [selectedPlan, setSelectedPlan] = useState(plans[0]?.id || "")
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -33,10 +32,15 @@ export function AgencySetup({ plans }: AgencySetupProps) {
   const handleSubmit = async () => {
     setIsLoading(true)
 
-    const result = await createAgency({
-      ...formData,
-      subscription_plan_id: selectedPlan,
-    })
+    const payload = new FormData()
+    payload.set("name", formData.name)
+    payload.set("description", formData.description)
+    payload.set("location", formData.location)
+    payload.set("phone", formData.phone)
+    payload.set("email", formData.email)
+    payload.set("subscription_plan_id", selectedPlan)
+
+    const result = await createAgency(payload)
 
     setIsLoading(false)
 
@@ -165,7 +169,7 @@ export function AgencySetup({ plans }: AgencySetupProps) {
                         </div>
                         <p className="text-sm text-muted-foreground">{plan.description}</p>
                         <div className="flex flex-wrap gap-2 mt-2">
-                          {plan.features?.slice(0, 3).map((feature, i) => (
+                          {plan.features?.slice(0, 3).map((feature: string, i: number) => (
                             <Badge key={i} variant="secondary" className="text-xs">
                               {feature}
                             </Badge>

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { followAgency, unfollowAgency, type AgencyWithOffers } from "@/lib/actions/agencies"
 import { Star, MapPin, Clock, Heart, BadgeCheck, MessageCircle, ChevronLeft, Shield, Loader2 } from "@/components/icons"
+import ReviewsList from "@/components/traveler/reviews-list"
 import { formatPrice, getPseudoRating } from "@/lib/utils"
 import { toast } from "sonner"
 import { redirectToLogin } from "@/lib/utils/auth-redirect"
@@ -17,9 +18,10 @@ interface AgencyProfileProps {
   agency: AgencyWithOffers
   isAuthenticated: boolean
   initialIsFollowing: boolean
+  reviews?: any[]
 }
 
-export function AgencyProfile({ agency, isAuthenticated, initialIsFollowing }: AgencyProfileProps) {
+export function AgencyProfile({ agency, isAuthenticated, initialIsFollowing, reviews }: AgencyProfileProps) {
   const router = useRouter()
   const [isFollowing, setIsFollowing] = useState(initialIsFollowing)
   const [isPending, startTransition] = useTransition()
@@ -219,6 +221,12 @@ export function AgencyProfile({ agency, isAuthenticated, initialIsFollowing }: A
                 </CardContent>
               </Card>
             )}
+          </div>
+
+          {/* Reviews */}
+          <div>
+            <h2 className="text-lg font-semibold text-foreground mb-3">Traveler Reviews</h2>
+            <ReviewsList reviews={(agency as any).reviews || reviews || []} />
           </div>
         </div>
 

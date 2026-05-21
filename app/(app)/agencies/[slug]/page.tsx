@@ -3,6 +3,7 @@ import { AgencyProfile } from "@/components/traveler/agency-profile"
 import { getAgencyBySlug } from "@/lib/actions/agencies"
 import { getFollowedAgencyIds } from "@/lib/actions/agencies"
 import { getProfile } from "@/lib/actions/auth"
+import { getReviewsForAgency } from "@/lib/actions/reviews"
 import { notFound } from "next/navigation"
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -28,5 +29,9 @@ export default async function AgencyPage({ params }: { params: Promise<{ slug: s
 
   const isFollowing = followedAgencyIds.includes(agency.id)
 
-  return <AgencyProfile agency={agency} isAuthenticated={!!profile} initialIsFollowing={isFollowing} />
+  const reviews = await getReviewsForAgency(agency.id)
+
+  return (
+    <AgencyProfile agency={agency} isAuthenticated={!!profile} initialIsFollowing={isFollowing} reviews={reviews} />
+  )
 }

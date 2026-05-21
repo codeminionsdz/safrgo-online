@@ -1,5 +1,6 @@
 import type React from "react"
 import { AgencySidebar } from "@/components/agency/agency-sidebar"
+import { AgencyMobileShell } from "@/components/agency/agency-mobile-shell"
 import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import { getUnreadCount } from "@/lib/actions/chat"
@@ -46,6 +47,7 @@ export default async function AgencyDashboardLayout({
   return (
     <div className="min-h-screen bg-background">
       <AgencySidebar agency={agency} profile={profile!} unreadCount={unreadCount} />
+      <AgencyMobileShell agency={agency} profile={profile!} unreadCount={unreadCount} />
       <main className="lg:ml-64">{children}</main>
     </div>
   )

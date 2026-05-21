@@ -9,7 +9,15 @@ DROP CONSTRAINT IF EXISTS agencies_subscription_plan_check;
 
 ALTER TABLE public.agencies 
 ADD CONSTRAINT agencies_subscription_plan_check 
-CHECK (subscription_plan IN ('starter', 'pro', 'business'));
+CHECK (subscription_plan IN ('starter', 'premium', 'enterprise'));
+
+-- Migrate legacy plan names if any exist
+UPDATE public.agencies SET subscription_plan = 'premium' WHERE subscription_plan = 'pro';
+UPDATE public.agencies SET subscription_plan = 'enterprise' WHERE subscription_plan = 'business';
+UPDATE public.subscription_requests SET plan = 'premium' WHERE plan = 'pro';
+UPDATE public.subscription_requests SET plan = 'enterprise' WHERE plan = 'business';
+UPDATE public.subscription_history SET plan = 'premium' WHERE plan = 'pro';
+UPDATE public.subscription_history SET plan = 'enterprise' WHERE plan = 'business';
 
 -- Add new subscription fields
 ALTER TABLE public.agencies 
@@ -20,8 +28,8 @@ ADD COLUMN IF NOT EXISTS subscription_period TEXT DEFAULT 'annual';
 
 -- Update offer limits for new plans
 -- Starter: 10 offers
--- Pro: 50 offers  
--- Business: 999 offers (effectively unlimited)
+-- Premium: 50 offers  
+-- Enterprise: 999 offers (effectively unlimited)
 
 -- Create subscription history table for audit trail
 CREATE TABLE IF NOT EXISTS public.subscription_history (
@@ -59,6 +67,8 @@ RETURNS INTEGER AS $$
 BEGIN
   CASE plan_name
     WHEN 'starter' THEN RETURN 10;
+    WHEN 'premium' THEN RETURN 50;
+    WHEN 'enterprise' THEN RETURN 999;
     WHEN 'pro' THEN RETURN 50;
     WHEN 'business' THEN RETURN 999;
     ELSE RETURN 0;

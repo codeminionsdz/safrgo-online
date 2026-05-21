@@ -11,7 +11,6 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Check, Clock, AlertCircle, Loader2, Upload, CheckCircle, XCircle, BadgeCheck, Shield, Star, Copy, Banknote, CreditCard, Receipt, Info } from "@/components/icons"
 import { cn, formatPrice } from "@/lib/utils"
-import { submitSubscriptionRequest } from "@/lib/actions/agencies"
 import type { Agency } from "@/lib/database.types"
 import { toast } from "sonner"
 import {
@@ -32,13 +31,14 @@ export function SubscriptionManagement({ agency, pendingRequest }: SubscriptionM
   const router = useRouter()
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null)
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
-  const [receiptUrl, setReceiptUrl] = useState("")
+  const [receiptPreviewUrl, setReceiptPreviewUrl] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showUploadForm, setShowUploadForm] = useState(false)
 
   const currentPlan = agency.subscription_plan as SubscriptionPlan | null
   const currentStatus = agency.subscription_status
   const expiresAt = agency.subscription_expires_at
+  const hasPendingRequest = Boolean(pendingRequest)
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -50,11 +50,35 @@ export function SubscriptionManagement({ agency, pendingRequest }: SubscriptionM
         return
       }
       setReceiptFile(file)
-      // In a real app, upload to storage and get URL
-      // For now, simulate with object URL
       const objectUrl = URL.createObjectURL(file)
-      setReceiptUrl(objectUrl)
+      setReceiptPreviewUrl(objectUrl)
     }
+  }
+
+  const uploadReceiptFile = async (file: File) => {
+    const formData = new FormData()
+    formData.append("purpose", "subscription-receipt")
+    formData.append("filename", file.name)
+    formData.append("contentType", file.type)
+    formData.append("variant", "original")
+    formData.append("file", file)
+
+    const response = await fetch("/api/uploads/proxy", {
+      method: "POST",
+      body: formData,
+    })
+
+    if (!response.ok) {
+      const body = await response.text()
+      throw new Error(body || `Upload failed with status ${response.status}`)
+    }
+
+    const payload = await response.json()
+    if (payload.error) {
+      throw new Error(payload.error)
+    }
+
+    return payload.publicUrl as string
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -65,7 +89,7 @@ export function SubscriptionManagement({ agency, pendingRequest }: SubscriptionM
       return
     }
 
-    if (!receiptUrl) {
+    if (!receiptFile) {
       toast.error("يرجى رفع إيصال الدفع")
       return
     }
@@ -73,31 +97,49 @@ export function SubscriptionManagement({ agency, pendingRequest }: SubscriptionM
     setIsSubmitting(true)
 
     try {
+      if (hasPendingRequest) {
+        toast.error("لديك طلب اشتراك قيد المراجعة بالفعل")
+        setIsSubmitting(false)
+        return
+      }
+      const uploadedReceiptUrl = await uploadReceiptFile(receiptFile)
+
       const formData = new FormData()
       formData.append("plan", selectedPlan)
-      formData.append("receiptUrl", receiptUrl)
-      formData.append("agencyId", agency.id)
+      formData.append("receiptUrl", uploadedReceiptUrl)
       formData.append("amount", PRICING[selectedPlan].price.toString())
 
-      const result = await submitSubscriptionRequest(formData)
+      const response = await fetch("/api/agency/subscription", {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      })
+
+      const result = await response.json()
+      if (!response.ok) {
+        throw new Error(result.error || "فشل إرسال الطلب")
+      }
 
       if (result.error) {
         toast.error("فشل إرسال الطلب", {
           description: result.error,
         })
-      } else {
+      } else if (result.success) {
         toast.success("تم إرسال الطلب بنجاح", {
           description: "سيتم مراجعة طلبك خلال 24-48 ساعة",
         })
         setShowUploadForm(false)
         setSelectedPlan(null)
         setReceiptFile(null)
-        setReceiptUrl("")
+        setReceiptPreviewUrl("")
         router.refresh()
+      } else {
+        throw new Error("فشل إرسال الطلب")
       }
     } catch (error) {
+      console.error("Subscription submission error:", error)
       toast.error("حدث خطأ", {
-        description: "يرجى المحاولة مرة أخرى",
+        description: error instanceof Error ? error.message : "يرجى المحاولة مرة أخرى",
       })
     } finally {
       setIsSubmitting(false)
@@ -303,7 +345,7 @@ export function SubscriptionManagement({ agency, pendingRequest }: SubscriptionM
                       onClick={() => handleSelectPlan(planKey)}
                       className="w-full"
                       variant={isCurrentPlan ? "outline" : isPopular ? "default" : "outline"}
-                      disabled={currentStatus === SUBSCRIPTION_STATUS.PENDING}
+                        disabled={currentStatus === SUBSCRIPTION_STATUS.PENDING || hasPendingRequest}
                     >
                       {isCurrentPlan ? "الخطة الحالية" : "اختر هذه الخطة"}
                     </Button>
@@ -509,7 +551,7 @@ export function SubscriptionManagement({ agency, pendingRequest }: SubscriptionM
                     setShowUploadForm(false)
                     setSelectedPlan(null)
                     setReceiptFile(null)
-                    setReceiptUrl("")
+                    setReceiptPreviewUrl("")
                   }}
                   disabled={isSubmitting}
                   className="flex-1"
@@ -518,7 +560,7 @@ export function SubscriptionManagement({ agency, pendingRequest }: SubscriptionM
                 </Button>
                 <Button 
                   type="submit" 
-                  disabled={isSubmitting || !receiptUrl} 
+                  disabled={isSubmitting || !receiptFile} 
                   className="flex-1"
                   size="lg"
                 >

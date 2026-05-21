@@ -18,9 +18,13 @@ yarn-error.log*
 
 # env files
 .env*
+*.local
+*.pem
+*.key
 
 # vercel
 .vercel
+.wrangler
 
 # typescript
 *.tsbuildinfo

@@ -1,5 +1,6 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import type { Database } from "@/lib/database.types"
+import { publicEnv } from "@/lib/public-env"
 
 /**
  * Public Supabase client for unauthenticated data fetching
@@ -7,13 +8,9 @@ import type { Database } from "@/lib/database.types"
  * Does NOT use cookies, allowing Next.js to statically render pages
  */
 export function createPublicClient() {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    throw new Error("Missing Supabase environment variables")
-  }
-
   return createSupabaseClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    publicEnv.supabaseUrl,
+    publicEnv.supabaseAnonKey,
     {
       auth: {
         persistSession: false,

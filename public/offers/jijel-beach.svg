@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#eef7f4" />
+  <path d="M0 440c220-100 420-160 620-170 150-6 280 20 420 80 80 36 160 80 220 95v155H0z" fill="#83c9b6" />
+  <path d="M0 360c180-96 340-150 500-162 140-10 250 16 340 84 70-28 140-32 220 2v210H0z" fill="#cef0e9" />
+  <path d="M260 410c120-60 220-96 320-96 60 0 122 26 196 78" stroke="#3c8d78" stroke-width="24" fill="none" stroke-linecap="round" />
+  <circle cx="180" cy="180" r="74" fill="#fff8f1" />
+  <text x="76" y="552" font-family="Inter, sans-serif" font-size="56" fill="#2d6c5f" font-weight="700">Jijel Beach Escape</text>
+</svg>

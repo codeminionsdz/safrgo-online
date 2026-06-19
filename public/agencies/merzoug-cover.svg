@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#fff5ee" />
+  <path d="M0 520c210-120 380-200 520-220 140-20 260-10 360 60 110 78 220 100 320 95 50-3 100-18 180-50v135H0z" fill="#d16b28" />
+  <path d="M0 420c210-90 360-160 500-170 135-10 230 18 340 60 100 38 200 84 360 130v160H0z" fill="#f2b470" />
+  <path d="M0 240c200-80 340-140 520-140 160 0 260 44 360 110 82 52 170 66 320 90v190H0z" fill="#fff2e1" />
+  <path d="M620 226c50 34 90 76 116 116 24 36 32 70 10 96-26 32-72 44-106 20-34-24-34-84-20-134 6-20 12-40 20-58z" fill="#b2430a" opacity="0.9" />
+  <circle cx="220" cy="260" r="72" fill="#fff" opacity="0.85" />
+  <path d="M200 240c26-12 44 2 54 24" stroke="#c26d32" stroke-width="16" fill="none" />
+  <path d="M880 100c36 12 52 40 40 72-12 36-50 50-84 40" fill="#f79f5b" />
+  <text x="60" y="550" font-family="Inter, sans-serif" font-size="56" fill="#6f3e1b" font-weight="700">Sahara Merzouq Tours</text>
+</svg>

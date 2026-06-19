@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#f6f5f1" />
+  <path d="M0 430c190-100 340-150 520-170 140-18 270 10 380 90 80 58 160 92 220 108v182H0z" fill="#d8c7ae" />
+  <path d="M110 340c58-52 118-84 192-94 70-10 136 4 190 54 40-34 88-50 138-46 70 4 118 36 180 108" fill="#f1e5d4" />
+  <path d="M760 238c-30-24-66-22-94 4-24 24-28 62-12 90" stroke="#a57c55" stroke-width="24" fill="none" stroke-linecap="round" />
+  <circle cx="180" cy="165" r="72" fill="#fff8f0" />
+  <text x="80" y="548" font-family="Inter, sans-serif" font-size="56" fill="#7b5940" font-weight="700">Tunis Medina</text>
+</svg>

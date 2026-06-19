@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="40" fill="#ecf9f4" />
+  <path d="M54 170c42-96 98-136 146-124s68 80 32 112c-36 32-88 30-136 18-20-4-40-14-42-6z" fill="#4fa17d" />
+  <path d="M64 162c48-90 106-120 148-108 30 10 40 48 18 80-24 36-80 46-122 36-18-4-36-12-44-8z" fill="#2c6f55" opacity="0.85" />
+  <text x="48" y="224" font-family="Inter, sans-serif" font-size="40" fill="#1e4e3e" font-weight="700">BA</text>
+</svg>

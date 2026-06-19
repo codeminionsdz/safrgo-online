@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#f7f1ea" />
+  <path d="M0 390c180-110 330-170 520-180 150-10 270 20 380 90 90 54 170 80 260 100v200H0z" fill="#d8b38a" />
+  <path d="M110 340c60-44 118-68 192-74 68-6 124 8 178 44 40-30 88-46 142-40 68 8 122 42 184 90" fill="#f4dec6" />
+  <path d="M760 220c32-26 72-28 104-12 36 18 50 62 24 92" stroke="#9c5b2f" stroke-width="24" fill="none" stroke-linecap="round" />
+  <circle cx="260" cy="180" r="72" fill="#fff4e7" />
+  <text x="72" y="554" font-family="Inter, sans-serif" font-size="56" fill="#8f5d35" font-weight="700">Djanet Arches</text>
+</svg>

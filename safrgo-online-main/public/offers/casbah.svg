@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#f6efe6" />
+  <path d="M0 380c180-120 320-170 520-180 160-8 280 24 420 86 90 40 180 70 260 92v222H0z" fill="#d1a56f" />
+  <path d="M120 300c72-60 130-90 206-96 70-6 132 12 188 50 30 18 48 44 60 80 22-18 56-28 84-18 40 14 68 54 68 94" fill="#f3debf" />
+  <path d="M240 420c26-48 64-80 108-92 46-14 94-4 134 24 38-42 92-64 150-58 66 6 118 42 156 90" fill="#e0b37a" />
+  <circle cx="190" cy="190" r="54" fill="#fff2d8" />
+  <text x="70" y="546" font-family="Inter, sans-serif" font-size="54" fill="#8f5a28" font-weight="700">Casbah Heritage Tour</text>
+</svg>

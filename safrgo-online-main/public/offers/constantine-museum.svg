@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#f6f1ed" />
+  <path d="M0 460c200-100 360-150 520-156 140-4 280 30 376 106 80-38 150-48 240-22v172H0z" fill="#dcc2a7" />
+  <path d="M0 360c170-90 320-134 480-148 130-12 248 20 328 86 70-28 132-30 194-4v204H0z" fill="#f3e4cf" />
+  <path d="M260 320c40-28 86-36 132-28 44 8 84 30 118 72 20-40 56-64 98-70 72-10 130 18 184 70" fill="#caaa82" />
+  <circle cx="220" cy="176" r="76" fill="#fff8f3" />
+  <text x="84" y="550" font-family="Inter, sans-serif" font-size="56" fill="#8c6949" font-weight="700">Constantine Museum</text>
+</svg>

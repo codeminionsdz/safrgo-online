@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#fff1e7" />
+  <path d="M0 440c180-140 360-220 520-240 150-18 280-2 440 70 90 40 170 80 240 90v220H0z" fill="#f0b36f" />
+  <path d="M0 380c170-120 310-180 520-200 140-16 252 18 340 90 92-34 172-40 308 32v198H0z" fill="#ed952e" />
+  <path d="M0 320c148-90 288-132 460-144 140-8 246 24 330 96 72-38 142-40 224 0v204H0z" fill="#f8d2a4" />
+  <circle cx="260" cy="190" r="70" fill="#fff5e8" />
+  <path d="M200 430c120-54 210-132 304-170 64-26 130-32 196-16" stroke="#b5551c" stroke-width="30" fill="none" stroke-linecap="round" />
+  <text x="68" y="548" font-family="Inter, sans-serif" font-size="56" fill="#8c4a20" font-weight="700">Tamanrasset Dunes</text>
+</svg>

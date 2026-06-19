@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600">
+  <rect width="1200" height="600" fill="#f8f4ee" />
+  <path d="M0 460c240-130 420-200 600-210 140-8 250 28 360 100 80 52 170 88 240 96v164H0z" fill="#e4c6a0" />
+  <path d="M0 380c160-90 290-130 430-138 110-6 216 10 300 64 60-28 120-34 182-18 78 20 140 70 228 106v186H0z" fill="#f8dfc2" />
+  <circle cx="180" cy="190" r="82" fill="#fff8f2" />
+  <path d="M600 150c50 28 74 86 54 132" stroke="#b47f49" stroke-width="28" fill="none" stroke-linecap="round" />
+  <text x="68" y="542" font-family="Inter, sans-serif" font-size="56" fill="#8a5d35" font-weight="700">El-Hijra Omra</text>
+</svg>
